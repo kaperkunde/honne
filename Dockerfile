@@ -20,15 +20,15 @@ FROM base AS deps
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# The schema comes first: package.json's postinstall runs `prisma generate`.
+COPY prisma.config.ts ./
+COPY prisma ./prisma
 RUN pnpm install --frozen-lockfile
 
 # One-shot schema migration: the `migrate` service in docker-compose.yaml runs
 # this image to completion before the app container starts, so a failed
 # migration fails the deployment instead of the app's boot.
 FROM deps AS migrate
-
-COPY prisma.config.ts ./
-COPY prisma ./prisma
 
 USER node
 

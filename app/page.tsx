@@ -205,12 +205,11 @@ export default async function LandingPage() {
             <div className="card">
               <EyeOffIcon size={26} stroke="var(--primary)" />
               <h3 className="disp" style={{ fontSize: 20, marginTop: 10 }}>
-                No IP address with your answer
+                Your IP address is not saved with your answer
               </h3>
               <p className="muted" style={{ marginTop: 8 }}>
-                We do not store the sender&apos;s IP address with an answer.
-                Honne is free and open source, so you can check, or run it
-                yourself.
+                Your IP address is not saved with your answer. Honne is free and
+                open source, so you can check, or run it yourself.
               </p>
             </div>
           </div>

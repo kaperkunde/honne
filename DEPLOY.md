@@ -15,10 +15,10 @@ approval: a server, Coolify, DNS or mail change).
 
 ## What gets deployed
 
-| Service   | What it does                                                                                   |
-| --------- | ---------------------------------------------------------------------------------------------- |
-| `migrate` | One-shot: `prisma migrate deploy`, then exits. `restart: "no"`.                                |
-| `honne`   | The Next.js standalone server on port 3000. Starts only after `migrate` exits 0.               |
+| Service   | What it does                                                                     |
+| --------- | -------------------------------------------------------------------------------- |
+| `migrate` | One-shot: `prisma migrate deploy`, then exits. `restart: "no"`.                  |
+| `honne`   | The Next.js standalone server on port 3000. Starts only after `migrate` exits 0. |
 
 No `NEXT_PUBLIC_*` build settings and no secrets in the image. The image holds
 `assets/fonts` and `node_modules/@kaperkunde/legal-docs`, which the app reads
@@ -61,19 +61,19 @@ or commit.
 
 Set in the resource's **Environment Variables** before the first deploy.
 
-| Variable               | Required | Value                                                                                      |
-| ---------------------- | -------- | ------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`         | yes      | `mysql://honne:<password>@mysql:3306/honne`, with the password from step 1.                |
-| `HONNE_AUTH_SECRET`    | no       | Leave unset: Coolify generates and keeps one. Changing it signs everyone out.              |
-| `HONNE_SITE_URL`       | auto     | Filled from the domain (`SERVICE_URL_HONNE`). Must be the public https origin.             |
-| `HONNE_SMTP_HOST`      | for mail | Kaperkunde's own mail server (Stalwart). Not a third party: it would become a subprocessor. |
-| `HONNE_SMTP_PORT`      | no       | Default `587` (STARTTLS); `465` is implicit TLS.                                           |
-| `HONNE_SMTP_USER`      | for mail | The SMTP login (step 5).                                                                   |
-| `HONNE_SMTP_PASSWORD`  | for mail | The SMTP password.                                                                         |
-| `HONNE_SMTP_FROM`      | no       | Default `Honne <honne@kaperkun.de>`. Must be an address the login may send as.             |
+| Variable               | Required | Value                                                                                               |
+| ---------------------- | -------- | --------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | yes      | `mysql://honne:<password>@mysql:3306/honne`, with the password from step 1.                         |
+| `HONNE_AUTH_SECRET`    | no       | Leave unset: Coolify generates and keeps one. Changing it signs everyone out.                       |
+| `HONNE_SITE_URL`       | auto     | Filled from the domain (`SERVICE_URL_HONNE`). Must be the public https origin.                      |
+| `HONNE_SMTP_HOST`      | for mail | Kaperkunde's own mail server (Stalwart). Not a third party: it would become a subprocessor.         |
+| `HONNE_SMTP_PORT`      | no       | Default `587` (STARTTLS); `465` is implicit TLS.                                                    |
+| `HONNE_SMTP_USER`      | for mail | The SMTP login (step 5).                                                                            |
+| `HONNE_SMTP_PASSWORD`  | for mail | The SMTP password.                                                                                  |
+| `HONNE_SMTP_FROM`      | no       | Default `Honne <honne@kaperkun.de>`. Must be an address the login may send as.                      |
 | `TRUSTED_PROXIES`      | no       | Proxy addresses or ranges whose forwarded-for header is trusted, as the security package documents. |
-| `HONNE_LEGAL_DOCS_DIR` | no       | Only to serve legal documents from a folder instead of `@kaperkunde/legal-docs`.            |
-| `HONNE_ABUSE_EMAIL`    | no       | Default `abuse@kaperkun.de`.                                                               |
+| `HONNE_LEGAL_DOCS_DIR` | no       | Only to serve legal documents from a folder instead of `@kaperkunde/legal-docs`.                    |
+| `HONNE_ABUSE_EMAIL`    | no       | Default `abuse@kaperkun.de`.                                                                        |
 
 Without `HONNE_SMTP_HOST` the app starts but no email goes out (sign-up cannot
 be verified, so no question link can go live).

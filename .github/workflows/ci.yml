@@ -111,6 +111,11 @@ jobs:
       - name: Apply migrations
         run: pnpm db:migrate
 
+      - name: Database tests
+        run: pnpm test
+        env:
+          TEST_DATABASE_URL: mysql://honne:honne@127.0.0.1:3306/honne
+
       - name: Build
         run: pnpm build
 

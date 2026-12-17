@@ -1,20 +1,34 @@
 /*
- * Honne theme: warm paper, ink-blue and one vermilion stamp (hanko), in the
- * @kaperkunde/ui token contract. Values are from the approved design
- * (design/project/honne.css). Light on :root, dark under prefers-color-scheme
- * and under [data-theme="dark"]; [data-theme="light"] pins light.
+ * Honne's theme: warm paper and ink-blue in the light mode, a deep blue-black
+ * in the dark one, with a vermilion accent, round pill controls and soft
+ * cards, from the Honne design (honne.css, `.hn.light` and `.hn.dark`). The
+ * hex values are the design's, unchanged.
  *
- * TODO: replace with `@import "@kaperkunde/ui/themes/honne.css"` once the
- * ui-theme change is published. This local copy is the same contract.
+ * The first theme with two modes. Light is on `:root`; dark follows the
+ * system (`prefers-color-scheme: dark`) unless the page says
+ * `<html data-theme="light">`, and `<html data-theme="dark">` forces it. Both
+ * dark blocks set the same tokens, so keep them identical when editing one.
+ *
+ * `tint` is a pale wash of the primary (selected rows, notes); it is the
+ * theme's own token and no base.css class reads it, so use `bg-tint`.
+ * The four share-image tones are named colours for the generated card.
  */
 
-@theme inline {
+@theme {
+  --color-tint: var(--tint);
+
+  --color-share-indigo: #28496f;
+  --color-share-vermilion: #c93a27;
+  --color-share-sun: #f2c14e;
+  --color-share-paper: #f7f4ee;
+
+  --font-display: var(--font-zen-maru), "Figtree", sans-serif;
   --font-sans: var(--font-figtree), system-ui, sans-serif;
-  --font-display: var(--font-zen), var(--font-figtree), sans-serif;
 }
 
 :root {
   color-scheme: light;
+
   --background: #f7f4ee;
   --foreground: #1d2130;
   --card: #fffdf9;
@@ -39,16 +53,41 @@
   --ring: #28496f;
   --tint: #e4ebf4;
   --card-shadow:
-    0 1px 0 rgb(29 33 48 / 0.04), 0 10px 28px -14px rgb(29 33 48 / 0.22);
+    0 1px 0 rgba(29, 33, 48, 0.04), 0 10px 28px -14px rgba(29, 33, 48, 0.22);
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 92%,
+    var(--foreground)
+  );
   --radius: 14px;
+
+  /* Cards at the design's 14px, fields at 12px, buttons and badges pills. */
+  --radius-card: var(--radius);
+  --radius-lg: 12px;
+  --radius-control-xs: 999px;
+  --radius-control-sm: 999px;
+  --radius-control-md: 999px;
+  --radius-control-lg: 999px;
+  --radius-control-xl: 999px;
+  --radius-badge: 999px;
+
   --heading-weight: 700;
   --heading-tracking: -0.01em;
-  --heading-color: currentcolor;
+
+  /* The design's .wrap: 20px on a phone, 40px from 640px. */
+  --gutter: 1.25rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --gutter: 2.5rem;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
+
     --background: #12151c;
     --foreground: #ece8e0;
     --card: #1a1e28;
@@ -72,12 +111,13 @@
     --field: #12151c;
     --ring: #9dbdeb;
     --tint: #1e2a3d;
-    --card-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.7);
+    --card-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.7);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+
   --background: #12151c;
   --foreground: #ece8e0;
   --card: #1a1e28;
@@ -101,5 +141,5 @@
   --field: #12151c;
   --ring: #9dbdeb;
   --tint: #1e2a3d;
-  --card-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  --card-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.7);
 }

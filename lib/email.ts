@@ -83,7 +83,8 @@ export async function sendResetEmail(to: string, url: string) {
 export type AnswerMail = { text: string; name?: string; email?: string }
 
 /**
- * The new-answer notification. The mail package has no quote block yet, so the
+ * The new-answer notification. TODO(follow-up): once @kaperkunde/mail with the `quote`
+ * field is published, pass `quote: answerLines` instead of paragraphs. The mail package has no quote block yet, so the
  * answer is sent as plain paragraphs, after a label. Reply-To is the answerer's
  * email when they gave one (unverified, shown as typed).
  */

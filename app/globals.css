@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "@kaperkunde/ui/base.css";
+/* FOLLOW-UP (after @kaperkunde/ui with the honne theme is published): replace this one line with
+   @import "@kaperkunde/ui/themes/honne.css"; and delete ./theme-honne.css, a byte-identical copy. */
 @import "./theme-honne.css";
 @import "./honne.css";
 

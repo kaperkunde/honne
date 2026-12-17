@@ -21,7 +21,7 @@ const zen = localFont({
     { path: "../assets/fonts/web/ZenMaruGothic-Bold.woff2", weight: "700" },
     { path: "../assets/fonts/web/ZenMaruGothic-Black.woff2", weight: "900" },
   ],
-  variable: "--font-zen",
+  variable: "--font-zen-maru",
   display: "swap",
 })
 
