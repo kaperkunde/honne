@@ -83,10 +83,9 @@ export async function sendResetEmail(to: string, url: string) {
 export type AnswerMail = { text: string; name?: string; email?: string }
 
 /**
- * The new-answer notification. TODO(follow-up): once @kaperkunde/mail with the `quote`
- * field is published, pass `quote: answerLines` instead of paragraphs. The mail package has no quote block yet, so the
- * answer is sent as plain paragraphs, after a label. Reply-To is the answerer's
- * email when they gave one (unverified, shown as typed).
+ * The new-answer notification. The answer goes in the mail package's quote
+ * block, one string per line. Reply-To is the answerer's email when they gave
+ * one (unverified, shown as typed).
  */
 export async function sendAnswerEmail(input: {
   to: string
@@ -104,10 +103,7 @@ export async function sendAnswerEmail(input: {
     input.question.length > 80
       ? `${input.question.slice(0, 79)}…`
       : input.question
-  const answerParagraphs = mail.text
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
+  const answerLines = mail.text.trim().split(/\r?\n/)
   const anonymous = !mail.name && !mail.email
   await mailer.send({
     to: input.to,
@@ -117,8 +113,6 @@ export async function sendAnswerEmail(input: {
     paragraphs: [
       "Your question",
       [{ strong: input.question }],
-      "Their answer",
-      ...answerParagraphs,
       anonymous
         ? [{ strong: "Anonymous: " }, "no name or email given"]
         : [
@@ -126,7 +120,9 @@ export async function sendAnswerEmail(input: {
             ...(mail.email ? [{ strong: "Email: " }, `${mail.email}\n`] : []),
           ],
       [{ strong: "Received: " }, longStamp(input.receivedAt, true)],
+      "Their answer",
     ],
+    quote: answerLines,
     cta: { text: "Open this answer", url: input.magicUrl },
     footnote: `The button signs you in on this device, so you can read the answer in Honne. It is a shortcut, not a key: it cannot unlock your data. It works for 7 days. ${POLICY.abuseGuidance.email}`,
     links: [

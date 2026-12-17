@@ -7,11 +7,7 @@ const config: NextConfig = {
   serverExternalPackages: ["sharp"],
   // The legal documents are read from disk, so standalone output has to be told.
   outputFileTracingIncludes: {
-    "*": [
-      "./node_modules/@kaperkunde/legal-docs/**/*",
-      "./legal-fixtures/**/*",
-      "./assets/fonts/*.ttf",
-    ],
+    "*": ["./node_modules/@kaperkunde/legal-docs/**/*", "./assets/fonts/*.ttf"],
   },
   async headers() {
     // Static assets skip the proxy; they get the headers that do not need a nonce.

@@ -9,20 +9,18 @@ import { legalDocsOptions, legalSite } from "@/lib/legal/docs"
 
 /**
  * Runs against whatever documents the app would serve: HONNE_LEGAL_DOCS_DIR
- * when set (point it at a kaperkunde/legal checkout that has a manifest.json,
- * `node scripts/manifest.mjs` writes one), otherwise the fixtures.
+ * when set (a kaperkunde/legal checkout with a manifest.json, which
+ * `node scripts/manifest.mjs` writes), otherwise @kaperkunde/legal-docs.
  */
-const real = Boolean(process.env.HONNE_LEGAL_DOCS_DIR?.trim()) // fixtures carry no manifest
-
 describe("legal documents", () => {
-  it.skipIf(!real)("are all on disk and match their manifest", async () => {
+  it("are all on disk and match their manifest", async () => {
     const options = legalDocsOptions()
     expect(
       await getLegalDocsProblem({ docs: legalSite.docs, ...options }),
     ).toBeNull()
   })
 
-  it.skipIf(!real)("have no broken links", () => {
+  it("have no broken links", () => {
     const options = legalDocsOptions()
     const { commit } = readLegalManifest(options)
     expect(

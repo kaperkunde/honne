@@ -43,16 +43,12 @@ const docs: LegalDoc[] = [
 export const legalSite = defineLegalSite({ docs })
 
 /**
- * Where the documents are read from.
- *
- * HONNE_LEGAL_DOCS_DIR points at a folder laid out like the legal repository:
- * self-hosters use it for their own documents.
- * TODO: until @kaperkunde/legal-docs publishes honne/, the default is the
- * placeholder fixtures in ./legal-fixtures. Drop the default (so the package
- * is read) once it does.
+ * Where the documents are read from: the `@kaperkunde/legal-docs` package,
+ * unless HONNE_LEGAL_DOCS_DIR points at a folder laid out like the legal
+ * repository (with a manifest.json): self-hosters use it for their own
+ * documents.
  */
 export function legalDocsOptions(): LegalDocsOptions {
-  return {
-    docsRoot: process.env.HONNE_LEGAL_DOCS_DIR?.trim() || "legal-fixtures",
-  }
+  const docsRoot = process.env.HONNE_LEGAL_DOCS_DIR?.trim()
+  return docsRoot ? { docsRoot } : {}
 }

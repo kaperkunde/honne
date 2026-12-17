@@ -3,5 +3,4 @@ node_modules
 pnpm-lock.yaml
 lib/generated
 assets/fonts
-legal-fixtures
 e2e/.artifacts
