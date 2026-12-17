@@ -4,6 +4,7 @@ import { badRequest, json, readJson } from "@/lib/http"
 import { prisma } from "@/lib/prisma"
 import { ownedQuestion } from "@/lib/questions/service"
 import { cleanNote, cleanQuestion, isTone } from "@/lib/questions/validate"
+import { recordAskerEvent } from "@/lib/stats"
 import { requireFullSession, sessionErrorResponse } from "@/lib/session"
 
 export const dynamic = "force-dynamic"
@@ -71,6 +72,7 @@ export async function DELETE(request: Request, ctx: Ctx) {
     const q = await ownedQuestion(user.id, id)
     if (!q) return json({ error: "not_found" }, 404)
     await prisma.question.delete({ where: { id: q.id } })
+    await recordAskerEvent(request.headers, "question_deleted")
     return json({ ok: true })
   } catch (error) {
     return sessionErrorResponse(error)

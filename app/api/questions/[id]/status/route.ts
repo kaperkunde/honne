@@ -3,6 +3,7 @@ import { isSameOrigin } from "@kaperkunde/security"
 import { badRequest, json, readJson } from "@/lib/http"
 import { prisma } from "@/lib/prisma"
 import { ownedQuestion } from "@/lib/questions/service"
+import { recordAskerEvent } from "@/lib/stats"
 import { requireSession, sessionErrorResponse } from "@/lib/session"
 
 export const dynamic = "force-dynamic"
@@ -32,6 +33,8 @@ export async function POST(
       where: { id: q.id },
       data: { status: body.status },
     })
+    if (body.status === "PAUSED")
+      await recordAskerEvent(request.headers, "question_paused")
     return json({ ok: true, status: body.status })
   } catch (error) {
     return sessionErrorResponse(error)

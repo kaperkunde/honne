@@ -3,12 +3,14 @@ import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 
+import { ReportLink } from "@/components/report-link"
 import { AnswerForm } from "@/components/answer/answer-form"
 import { Logo } from "@/components/logo"
 import { PageFrame } from "@/components/page-frame"
 import { ThemeSwitch } from "@/components/theme-switch"
 import { limitUnknownSlug } from "@/lib/limits"
 import { POLICY } from "@/lib/policy-copy"
+import { recordQuestionPageView } from "@/lib/stats"
 import { getPublicQuestion } from "@/lib/questions/public"
 import { stripStars } from "@/lib/questions/og-text"
 import { pageReportUrl } from "@/lib/report"
@@ -65,6 +67,8 @@ export default async function QuestionPage({ params }: Props) {
     }
     notFound()
   }
+  // Counted as the template "/q/[slug]", with no visitor number (lib/stats).
+  await recordQuestionPageView(await headers())
   const asker = q.askerName
   const report = pageReportUrl({
     to: getAbuseEmail(),
@@ -144,7 +148,9 @@ export default async function QuestionPage({ params }: Props) {
           <div className="foot-links">
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
-            <a href={report}>{POLICY.answerPage.reportLink}</a>
+            <ReportLink href={report}>
+              {POLICY.answerPage.reportLink}
+            </ReportLink>
             <ThemeSwitch />
           </div>
           <div>Run by Kaperkunde. Open source.</div>

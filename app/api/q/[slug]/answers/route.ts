@@ -5,6 +5,7 @@ import { badRequest, json, readJson } from "@/lib/http"
 import { limitAnswer, limitUnknownSlug, tooMany } from "@/lib/limits"
 import { prisma } from "@/lib/prisma"
 import { SLUG_RE } from "@/lib/questions/slug"
+import { recordAnswerSent } from "@/lib/stats"
 
 export const dynamic = "force-dynamic"
 
@@ -37,7 +38,11 @@ export async function POST(
   if (!sub) return badRequest()
 
   const result = await submitAnswer(slug, sub)
-  if (result.ok) return json({ ok: true }, 201)
+  if (result.ok) {
+    // A bare count: no slug, no visitor number, nothing attached.
+    await recordAnswerSent(request.headers)
+    return json({ ok: true }, 201)
+  }
   return json(
     { error: result.error, ...(result.epoch ? { epoch: result.epoch } : {}) },
     result.status,

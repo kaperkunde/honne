@@ -2,7 +2,9 @@ import { isSameOrigin } from "@kaperkunde/security"
 
 import { badRequest, json, readJson } from "@/lib/http"
 import { cleanNote, cleanQuestion, isTone } from "@/lib/questions/validate"
+import { prisma } from "@/lib/prisma"
 import { createQuestion, listQuestions } from "@/lib/questions/service"
+import { recordAskerEvent, recordSignupStep } from "@/lib/stats"
 import {
   requireFullSession,
   requireSession,
@@ -37,6 +39,9 @@ export async function POST(request: Request) {
       requireName: body?.requireName === true,
       ogTone: isTone(body?.ogTone) ? body.ogTone : "INDIGO",
     })
+    await recordAskerEvent(request.headers, "question_created")
+    if ((await prisma.question.count({ where: { userId: user.id } })) === 1)
+      await recordSignupStep(request.headers, "first_question")
     return json({ id: q.id, slug: q.slug }, 201)
   } catch (error) {
     return sessionErrorResponse(error)

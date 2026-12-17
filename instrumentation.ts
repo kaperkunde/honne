@@ -18,6 +18,11 @@ export async function register() {
     () => getLegalDocsProblem({ docs: legalSite.docs, ...legalDocsOptions() }),
   ])
 
+  // Declare the sign-up funnel and pages to the Token Center. A no-op (and it
+  // never throws) while TOKENS_URL / TOKENS_APP_KEY are unset.
+  const { getStats } = await import("@/lib/stats")
+  void getStats().syncConfig()
+
   // Scheduled jobs run in this process; JobRun makes each run happen once.
   const [{ startScheduler }, cron, { jobs, jobRunStore }] = await Promise.all([
     import("@kaperkunde/next-kit/scheduler"),

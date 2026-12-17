@@ -1,6 +1,7 @@
 /**
  * The Content-Security-Policy. No third-party host anywhere: fonts are our own
- * files, there are no analytics, and the browser only talks to this origin.
+ * files, there is no third-party script, and the browser only talks to this
+ * origin (the statistics beacon posts to /api/stats; the server forwards it).
  * 'wasm-unsafe-eval' is for libsodium's WebAssembly. A nonce covers Next's own
  * inline scripts and the theme script.
  */

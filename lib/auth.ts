@@ -7,6 +7,7 @@ import { honneMagic, type MagicStore } from "@/lib/auth-plugins"
 import { sendResetEmail, sendVerificationEmail } from "@/lib/email"
 import { prisma } from "@/lib/prisma"
 import { getSiteUrl } from "@/lib/site"
+import { recordSignupStep } from "@/lib/stats"
 
 const DAY = 24 * 60 * 60
 
@@ -53,6 +54,10 @@ export function buildAuth(deps: AuthDeps) {
     emailVerification: {
       expiresIn: 3 * DAY,
       autoSignInAfterVerification: false,
+      afterEmailVerification: async (_user, request) => {
+        // A count in the sign-up funnel; the address and user are not passed on.
+        if (request) await recordSignupStep(request.headers, "email_verified")
+      },
       sendVerificationEmail: async ({ user, url }) => {
         await (deps.sendVerification ?? sendVerificationEmail)(user.email, url)
       },
