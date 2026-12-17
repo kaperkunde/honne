@@ -1,0 +1,65 @@
+# Coolify deployment for Honne (Docker Compose build pack). DEPLOY.md is the
+# step-by-step runbook.
+#
+# Database: the shared MySQL 8.4 stack on the server ("Mysql Gaaf"), reached
+# over Coolify's predefined network. Enable "Connect to Predefined Network" on
+# this resource so the `mysql` hostname resolves, and create the `honne`
+# database and user there first. No database service is defined here.
+#
+# Migrations run in `migrate`, and `honne` only starts once it exits 0. A
+# failed migration makes `docker compose up` exit non-zero, so the deployment
+# is marked failed and the app never starts against a half-migrated schema.
+#
+# Required (the deploy stops with a message if unset): DATABASE_URL.
+# HONNE_AUTH_SECRET is generated and kept by Coolify unless you set it.
+
+services:
+  honne:
+    build:
+      context: .
+      target: runner
+    restart: always
+    expose:
+      - "3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      TZ: ${TZ:-UTC}
+      SERVICE_URL_HONNE_3000: null
+
+      # Public origin: Coolify fills this from the domain of this service.
+      HONNE_SITE_URL: "${SERVICE_URL_HONNE}"
+      HONNE_AUTH_SECRET: "${HONNE_AUTH_SECRET:-${SERVICE_REALBASE64_64_HONNEAUTHSECRET}}"
+
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be set, e.g. mysql://honne:<password>@mysql:3306/honne}"
+
+      HONNE_SMTP_HOST: "${HONNE_SMTP_HOST:-}"
+      HONNE_SMTP_PORT: "${HONNE_SMTP_PORT:-587}"
+      HONNE_SMTP_USER: "${HONNE_SMTP_USER:-}"
+      HONNE_SMTP_PASSWORD: "${HONNE_SMTP_PASSWORD:-}"
+      HONNE_SMTP_FROM: "${HONNE_SMTP_FROM:-Honne <honne@kaperkun.de>}"
+
+      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
+      HONNE_LEGAL_DOCS_DIR: "${HONNE_LEGAL_DOCS_DIR:-}"
+      HONNE_ABUSE_EMAIL: "${HONNE_ABUSE_EMAIL:-abuse@kaperkun.de}"
+
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "wget -q -O- http://127.0.0.1:3000/api/health | grep -q 'ok'"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  # Applies prisma/migrations and exits. `restart: "no"` also keeps Coolify
+  # from counting the exited container against the resource's status.
+  migrate:
+    build:
+      context: .
+      target: migrate
+    restart: "no"
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL must be set}"
