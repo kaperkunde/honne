@@ -7,9 +7,13 @@ import { LockCard } from "@/components/lock-card"
 import { SignOutLink } from "@/components/sign-out"
 import { useVault } from "@/lib/vault/use-vault"
 
+import { DeleteAccount } from "./delete-account"
+import { ExportData } from "./export-data"
+import { Notifications } from "./notifications"
 import { PasswordForm } from "./password-form"
 import { Passkeys } from "./passkeys"
 import { ProfileForm } from "./profile-form"
+import { WordFilter } from "./word-filter"
 
 function Section({
   id,
@@ -80,14 +84,18 @@ export function AccountView({
         <Passkeys />
       </Section>
 
-      {/* SLOT (app-product): notifications (notifyByEmail switch, with the inbox-backup warning). */}
-      <div id="notifications" />
-      {/* SLOT (app-product): word filter (list sealed to your own public key via vault.sealToSelf). */}
-      <div id="word-filter" />
-      {/* SLOT (app-product): export my data (built in the browser from locally opened answers). */}
-      <div id="export" />
-      {/* SLOT (app-product): delete account (immediate hard delete, with confirmation). */}
-      <div id="delete" />
+      <Section id="notifications" title="Notifications">
+        <Notifications />
+      </Section>
+      <Section id="word-filter" title="Word filter">
+        <WordFilter />
+      </Section>
+      <Section id="export" title="Export my data">
+        <ExportData />
+      </Section>
+      <Section id="delete" title="Delete account">
+        <DeleteAccount />
+      </Section>
 
       <div>
         <SignOutLink asButton />

@@ -16,9 +16,12 @@ import { Note } from "./note"
 export function LockCard({
   onUnlocked,
   heading = "Unlock your questions",
+  variant = "default",
 }: {
   onUnlocked?: () => void
   heading?: string
+  /** "answer": the layout of a single answer opened from an email link. */
+  variant?: "default" | "answer"
 }) {
   const vault = useVault()
   const [password, setPassword] = useState("")
@@ -42,6 +45,89 @@ export function LockCard({
     } finally {
       setBusy(false)
     }
+  }
+
+  if (variant === "answer") {
+    return (
+      <form
+        className="card"
+        onSubmit={submit}
+        style={{
+          padding: "clamp(20px,4cqw,32px)",
+          display: "flex",
+          flexDirection: "column",
+          gap: 18,
+        }}
+      >
+        <div className="row" style={{ gap: 12 }}>
+          <LockIcon size={28} stroke="var(--primary)" />
+          <h1 className="disp" style={{ fontSize: 26 }}>
+            {heading}
+          </h1>
+        </div>
+        <p className="muted">
+          The link signed you in, but this device does not have your key yet.
+          Your password unlocks it, right in your browser. The full answer is
+          also in the email you just opened.
+        </p>
+        <div className="field">
+          <label className="label" htmlFor="unlock-password">
+            Password
+          </label>
+          <input
+            id="unlock-password"
+            className="input"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          {error ? (
+            <span className="field-error" role="alert">
+              {error}
+            </span>
+          ) : null}
+        </div>
+        <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
+          <button
+            className="btn btn-primary btn-lg"
+            type="submit"
+            disabled={busy || !password}
+          >
+            {busy ? "Unlocking…" : "Unlock and read"}
+          </button>
+          <Link
+            className="btn btn-lg"
+            href="/reset"
+            style={{ textDecoration: "underline" }}
+          >
+            I forgot my password
+          </Link>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+            opacity: 0.5,
+          }}
+          aria-hidden="true"
+        >
+          {[95, 80, 60].map((w) => (
+            <div
+              key={w}
+              style={{
+                height: 14,
+                borderRadius: 7,
+                background: "var(--secondary)",
+                width: `${w}%`,
+              }}
+            />
+          ))}
+        </div>
+      </form>
+    )
   }
 
   return (

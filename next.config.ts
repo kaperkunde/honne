@@ -10,6 +10,7 @@ const config: NextConfig = {
     "*": [
       "./node_modules/@kaperkunde/legal-docs/**/*",
       "./legal-fixtures/**/*",
+      "./assets/fonts/*.ttf",
     ],
   },
   async headers() {

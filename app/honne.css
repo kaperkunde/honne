@@ -637,3 +637,24 @@ a.link {
   cursor: pointer;
   min-height: 24px;
 }
+
+/* Sending spinner (Answer-sending state). */
+@keyframes hn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  animation: hn-spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+/* Click-to-reveal for answers the word filter blurred. */
+.blurred {
+  filter: blur(6px);
+  cursor: pointer;
+  user-select: none;
+}

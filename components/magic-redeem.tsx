@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
@@ -29,7 +30,8 @@ export function MagicRedeem() {
   if (state === "failed") {
     return (
       <div className="form-error" role="alert">
-        This link has expired or is not valid. Sign in to read your answers.
+        This link has expired or is not valid.{" "}
+        <Link href="/sign-in">Sign in</Link> to read your answers.
       </div>
     )
   }
