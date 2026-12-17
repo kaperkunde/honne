@@ -14,6 +14,7 @@ import {
 } from "@/lib/account/validate"
 import { badRequest, json, readJson } from "@/lib/http"
 import { limitAccount, tooMany } from "@/lib/limits"
+import { recordSignupStep } from "@/lib/stats"
 
 export const dynamic = "force-dynamic"
 
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
       return json({ error: error.code }, error.status)
     throw error
   }
+  await recordSignupStep(request.headers, "account_created")
   const mailed = await sendVerification(email)
   return json({ ok: true, verificationSent: mailed }, 201)
 }

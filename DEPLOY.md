@@ -74,6 +74,14 @@ Set in the resource's **Environment Variables** before the first deploy.
 | `TRUSTED_PROXIES`      | no       | Proxy addresses or ranges whose forwarded-for header is trusted, as the security package documents. |
 | `HONNE_LEGAL_DOCS_DIR` | no       | Only to serve legal documents from a folder instead of `@kaperkunde/legal-docs`.                    |
 | `HONNE_ABUSE_EMAIL`    | no       | Default `abuse@kaperkun.de`.                                                                        |
+| `TOKENS_URL`           | no       | The Token Center's address, for usage statistics. Unset: no statistics are recorded.                |
+| `TOKENS_APP_KEY`       | no       | Honne's app key at the Token Center. Needed together with `TOKENS_URL`.                             |
+| `STATS_HMAC_SECRET`    | no       | Secret for the daily visitor number (askers only). Unset: no visitor number at all.                 |
+
+The statistics are page views by route template, a sign-up funnel and a few
+counted events, never a link, id, name or text (see the privacy notice).
+Answerers never get a visitor number. Without `TOKENS_URL` and `TOKENS_APP_KEY`
+every call is a no-op.
 
 Without `HONNE_SMTP_HOST` the app starts but no email goes out (sign-up cannot
 be verified, so no question link can go live).

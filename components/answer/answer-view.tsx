@@ -1,5 +1,6 @@
 "use client"
 
+import { track } from "@kaperkunde/stats/client"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState, useSyncExternalStore } from "react"
@@ -342,6 +343,7 @@ export function AnswerView({
             <a
               className="btn"
               href={report}
+              onClick={() => track("report_clicked")}
               style={{
                 marginLeft: "auto",
                 color: "var(--muted-foreground)",

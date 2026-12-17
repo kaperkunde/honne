@@ -26,6 +26,9 @@ importers:
       '@kaperkunde/security':
         specifier: ^0.5.0
         version: 0.5.0
+      '@kaperkunde/stats':
+        specifier: ^0.1.2
+        version: 0.1.2(react@19.3.1)
       '@kaperkunde/ui':
         specifier: ^0.3.0
         version: 0.3.0(@types/react@19.3.4)(next@16.5.2(@babel/core@7.29.20)(@playwright/test@1.66.0)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
@@ -646,6 +649,19 @@ packages:
   '@kaperkunde/security@0.5.0':
     resolution: {integrity: sha512-+1yOFQJbej7XTsPNnYjab1haujd5ElcVdCHYEjRt+wxOocmgZinKczEGwdaBIr41EEcFZs1zJj/9lSypHjLR3A==}
     engines: {node: '>=22'}
+
+  '@kaperkunde/stats@0.1.2':
+    resolution: {integrity: sha512-2ap9rKq9+apYgz7vNLP6S35Jq3XL/DDa68kmVAJsXFYxl6LqpigsM0bwmmPX3N+ZlsN7ZQLBG8tLaGmXb6u55Q==}
+    engines: {node: '>=22.24.0'}
+    hasBin: true
+    peerDependencies:
+      '@clickhouse/client': ^1.25.0
+      react: ^19.3.1
+    peerDependenciesMeta:
+      '@clickhouse/client':
+        optional: true
+      react:
+        optional: true
 
   '@kaperkunde/ui@0.3.0':
     resolution: {integrity: sha512-pRca9GbK7esEc4xN+QSpDdiBe9JDcugMowCbQN4qSapdALZIa+hqPyAE8aPVvcxf7K4P9XeT8U02rCVdURtddw==}
@@ -4160,6 +4176,10 @@ snapshots:
   '@kaperkunde/security@0.5.0':
     dependencies:
       undici: 7.30.5
+
+  '@kaperkunde/stats@0.1.2(react@19.3.1)':
+    optionalDependencies:
+      react: 19.3.1
 
   '@kaperkunde/ui@0.3.0(@types/react@19.3.4)(next@16.5.2(@babel/core@7.29.20)(@playwright/test@1.66.0)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:

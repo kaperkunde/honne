@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
 import { headers } from "next/headers"
 
+import { Beacon } from "@/components/stats-beacon"
+
 import "./globals.css"
 
 const figtree = localFont({
@@ -62,7 +64,10 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Beacon />
+      </body>
     </html>
   )
 }

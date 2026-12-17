@@ -45,6 +45,12 @@ services:
       HONNE_LEGAL_DOCS_DIR: "${HONNE_LEGAL_DOCS_DIR:-}"
       HONNE_ABUSE_EMAIL: "${HONNE_ABUSE_EMAIL:-abuse@kaperkun.de}"
 
+      # Usage statistics, sent server to server to the Token Center. All three
+      # empty: nothing is recorded.
+      TOKENS_URL: "${TOKENS_URL:-}"
+      TOKENS_APP_KEY: "${TOKENS_APP_KEY:-}"
+      STATS_HMAC_SECRET: "${STATS_HMAC_SECRET:-}"
+
     healthcheck:
       test:
         - "CMD-SHELL"

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { startStatsSink } from "@kaperkunde/stats/testing"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { loadSodium, sealAnswer, toB64 } from "@/lib/crypto"
 
@@ -45,6 +46,8 @@ vi.mock("@/lib/prisma", () => ({
 }))
 vi.mock("@/lib/email", () => ({ sendAnswerEmail: mail.send }))
 
+import { getAnonStats, resetStats } from "@/lib/stats"
+
 import { POST } from "./route"
 
 const SLUG = "Tk3x9_aQ2m"
@@ -69,15 +72,16 @@ async function ciphertext(
   return { sealed: toB64(sealAnswer(sodium, { q: "q1", text }, pk)), text }
 }
 
-function post(slug: string, body: unknown, ip = IP) {
+function post(slug: string, body: unknown, ip = IP, agent = AGENT) {
   return POST(
     new Request(`http://localhost:3000/api/q/${slug}/answers`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         "sec-fetch-site": "same-origin",
+        host: "honne.kaperkun.de",
         "x-forwarded-for": ip,
-        "user-agent": AGENT,
+        "user-agent": agent,
       },
       body: JSON.stringify(body),
     }),
@@ -112,6 +116,46 @@ function fresh(n: string) {
 }
 
 describe("POST /api/q/[slug]/answers", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    resetStats()
+  })
+
+  it("counts answer_sent with nothing attached: no visitor, address, country, referrer or attributes", async () => {
+    const sink = await startStatsSink()
+    vi.stubEnv("TOKENS_URL", sink.url)
+    vi.stubEnv("TOKENS_APP_KEY", "test-key")
+    vi.stubEnv("STATS_HMAC_SECRET", "test-secret")
+    resetStats()
+    const slug = fresh("AAAAAAAAA0")
+    db.question!.user = user({ notifyByEmail: false })
+    const { sealed } = await ciphertext()
+    const res = await post(
+      slug,
+      { epoch: 1, ciphertext: sealed },
+      IP,
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36",
+    )
+    expect(res.status).toBe(201)
+    await getAnonStats().flush()
+    const [event, ...rest] = await sink.waitForEvents(1)
+    expect(rest).toEqual([])
+    expect(event).toMatchObject({
+      kind: "event",
+      name: "answer_sent",
+      path: "/q/[slug]",
+    })
+    expect(event.attrs).toBeUndefined()
+    expect(event.visitor).toBeFalsy()
+    expect(event.country).toBeUndefined()
+    expect(event.referrerHost).toBeUndefined()
+    expect(event.journey).toBeUndefined()
+    const wire = JSON.stringify(event)
+    for (const secret of [slug, IP, "ans1", "kevin@example.com", "q1"])
+      expect(wire).not.toContain(secret)
+    await sink.close()
+  })
+
   it("stores only ciphertext and emails the answer in the same request", async () => {
     const slug = fresh("AAAAAAAAA1")
     const { sealed, text } = await ciphertext()
