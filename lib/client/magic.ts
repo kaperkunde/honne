@@ -1,6 +1,6 @@
 /**
  * The magic link is `/a/<answerId>#t=<token>`. The token is in the fragment, so
- * the browser never puts it in a request URL, an access log or a Referer; this
+ * the browser never puts it in a request URL, a server log or a Referer; this
  * code reads it and sends it in a POST body.
  */
 export function tokenFromHash(hash: string): string | null {

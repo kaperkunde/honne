@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic"
 /**
  * POST { token }. The page script read the token from the URL fragment
  * (`#t=...`) and posts it here in the body, so it never appears in a request
- * URL, an access log or a Referer. Sets a limited session and answers with the
+ * URL, a server log or a Referer. Sets a limited session and answers with the
  * answer id.
  */
 export async function POST(request: Request) {

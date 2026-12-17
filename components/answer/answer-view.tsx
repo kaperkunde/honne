@@ -11,6 +11,7 @@ import { openRow, initials, type OpenedAnswer } from "@/lib/client/answers"
 import { tokenFromHash } from "@/lib/client/magic"
 import { matchesFilter, useWordFilter } from "@/lib/client/word-filter"
 import { longStamp } from "@/lib/format"
+import { POLICY } from "@/lib/policy-copy"
 import { stripStars } from "@/lib/questions/og-text"
 import { answerReportUrl, mailto } from "@/lib/report"
 import { useVault } from "@/lib/vault/use-vault"
@@ -350,6 +351,7 @@ export function AnswerView({
               Report abuse
             </a>
           </div>
+          <p className="hint">{POLICY.abuseGuidance.short}</p>
           {opened?.email ? (
             <p className="hint">
               Replies go to {opened.name || "their"} own inbox, outside Honne.

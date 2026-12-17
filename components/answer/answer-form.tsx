@@ -78,7 +78,15 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
         const res = await postAnswer(target.slug, {
           epoch,
           ciphertext: toB64(sealed),
-          ...(notify ? { mail: payload } : {}),
+          ...(notify
+            ? {
+                mail: {
+                  text,
+                  ...(payload.name ? { name: payload.name } : {}),
+                  ...(payload.email ? { email: payload.email } : {}),
+                },
+              }
+            : {}),
         })
         if (res.status === 201) {
           setSentAnon(anonymous)

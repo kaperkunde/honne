@@ -20,6 +20,8 @@ export function answerReportBody(i: Omit<AnswerReportInput, "to">): string {
   return [
     p.intro,
     "",
+    POLICY.abuseGuidance.reportLine,
+    "",
     `${p.idLabel}: ${i.answerId}`,
     `${p.urlLabel}: ${i.siteUrl}/q/${i.slug}`,
     `${p.timeLabel}: ${utcStamp(i.createdAt)}`,

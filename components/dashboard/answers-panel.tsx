@@ -16,6 +16,7 @@ import {
   type OpenedAnswer,
 } from "@/lib/client/answers"
 import { matchesFilter, useWordFilter } from "@/lib/client/word-filter"
+import { POLICY } from "@/lib/policy-copy"
 import { shortStamp } from "@/lib/format"
 import { useVault } from "@/lib/vault/use-vault"
 
@@ -322,6 +323,9 @@ export function AnswersPanel({
         </div>
       ) : null}
 
+      <Note tone="tint">
+        {POLICY.abuseGuidance.short} {POLICY.abuseGuidance.softer}
+      </Note>
       <Note icon={<MailIcon size={20} />}>
         Every answer is also in your inbox. That is your backup if you ever lose
         your password.

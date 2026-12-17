@@ -2,6 +2,7 @@ import { createMailer, type EmailTheme } from "@kaperkunde/mail"
 import { OPERATOR } from "@kaperkunde/next-kit"
 
 import { longStamp } from "@/lib/format"
+import { POLICY } from "@/lib/policy-copy"
 import { getSiteUrl } from "@/lib/site"
 
 /** Honne's mail theme: the light tokens, with `color-scheme: light dark`. */
@@ -126,8 +127,7 @@ export async function sendAnswerEmail(input: {
       [{ strong: "Received: " }, longStamp(input.receivedAt, true)],
     ],
     cta: { text: "Open this answer", url: input.magicUrl },
-    footnote:
-      "The button signs you in on this device, so you can read the answer in Honne. It is a shortcut, not a key: it cannot unlock your data. It works for 7 days.",
+    footnote: `The button signs you in on this device, so you can read the answer in Honne. It is a shortcut, not a key: it cannot unlock your data. It works for 7 days. ${POLICY.abuseGuidance.email}`,
     links: [
       { label: "Report this answer", url: input.reportUrl },
       { label: "Manage notifications", url: `${site}/account#notifications` },

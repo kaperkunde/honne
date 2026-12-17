@@ -6,10 +6,27 @@
  * anything about access logs (the privacy notice owns that).
  */
 export const POLICY = {
+  /**
+   * Plain guidance for an asker getting abuse. Deleting the question is the
+   * most effective step: nothing more can come through that link. Pausing and
+   * making a new link are the softer options.
+   */
+  abuseGuidance: {
+    short:
+      "The most effective way to stop abuse is to delete the question: once it is deleted, nobody can send anything further through that link.",
+    softer:
+      "Softer options: pause the link, or make a new link (the old one stops working at once).",
+    // The asker's own line at the top of the answer report body.
+    reportLine:
+      "Note for the person who asked (you can delete this line before sending): the most effective way to stop abuse is to delete the question. Once it is deleted, nobody can send anything further through that link. Pausing the link or making a new one are softer options.",
+    email:
+      "Getting abuse? The most effective way to stop it is to delete the question: once it is deleted, nobody can send anything further through that link. Pausing it or making a new link are softer options.",
+  },
   /** Lines of the answer report (asker's view and the email). */
   answerReport: {
     subject: (answerId: string) => `Honne report: answer ${answerId}`,
     intro: "I want to report an answer I received on Honne.",
+    // The reference lines only help find the item in Honne's own data.
     idLabel: "Answer ID",
     urlLabel: "Question URL",
     timeLabel: "Submitted (UTC)",

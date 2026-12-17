@@ -77,9 +77,11 @@ function words(text: string, hl: string, fg: string, size: number) {
         marginRight: size * 0.26,
         color: fg,
         padding: it.hl ? `0 ${size * 0.08}px` : 0,
-        backgroundImage: it.hl
-          ? `linear-gradient(to bottom, transparent 62%, ${hl} 62%, ${hl} 92%, transparent 92%)`
-          : undefined,
+        ...(it.hl
+          ? {
+              backgroundImage: `linear-gradient(to bottom, transparent 62%, ${hl} 62%, ${hl} 92%, transparent 92%)`,
+            }
+          : {}),
       }}
     >
       {it.word}
@@ -130,7 +132,7 @@ async function draw(text: string, tone: Tone): Promise<Response> {
         color: t.fg,
         position: "relative",
         fontFamily: "Zen",
-        boxShadow: t.ring ? "inset 0 0 0 6px #1d2130" : undefined,
+        ...(t.ring ? { boxShadow: "inset 0 0 0 6px #1d2130" } : {}),
       }}
     >
       <div

@@ -16,6 +16,6 @@ export function hashMagicToken(token: string): Buffer | null {
 
 export function magicUrl(siteUrl: string, answerId: string, token: string) {
   // The token sits in the fragment: browsers never send it to a server in a
-  // request URL or a Referer, so it stays out of any access log.
+  // request URL or a Referer, so it stays out of any server log.
   return `${siteUrl}/a/${encodeURIComponent(answerId)}#t=${token}`
 }
