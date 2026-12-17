@@ -1,0 +1,9 @@
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - "@kaperkunde/*"
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - esbuild
+  - prisma
+  - sharp
+  - unrs-resolver

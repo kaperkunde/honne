@@ -1,0 +1,215 @@
+generator client {
+  provider   = "prisma-client"
+  output     = "../lib/generated/prisma"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum QuestionStatus {
+  LIVE
+  PAUSED
+}
+
+enum OgTone {
+  INDIGO
+  VERMILION
+  SUN
+  PAPER
+}
+
+enum ImageMode {
+  GENERATED
+  UPLOADED
+}
+
+// Better Auth tables (User, Session, Account, Verification, Passkey) with
+// Honne's extra fields. Written to match what Better Auth 1.7 reads and writes.
+model User {
+  id            String   @id @db.VarChar(36)
+  email         String   @unique @db.VarChar(255)
+  emailVerified Boolean  @default(false)
+  /// Public display name, may be "".
+  name          String   @default("") @db.VarChar(80)
+  image         String?  @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  /// "I'm 16 or older".
+  ageConfirmedAt DateTime?
+  /// The forgotten-password tick.
+  forgetAckAt    DateTime?
+  notifyByEmail  Boolean   @default(true)
+  keyEpoch       Int       @default(1)
+  /// Word list sealed to the user's own public key; the server cannot read it.
+  wordFilter     Bytes?    @db.Blob
+
+  sessions   Session[]
+  accounts   Account[]
+  passkeys   Passkey[]
+  keys       UserKey[]
+  questions  Question[]
+  answers    Answer[]
+  magicLinks MagicLink[]
+}
+
+model Session {
+  id        String   @id @db.VarChar(36)
+  expiresAt DateTime
+  token     String   @unique @db.VarChar(255)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  /// Never filled in: Honne keeps no IP or user agent with a session.
+  ipAddress String?  @db.VarChar(64)
+  userAgent String?  @db.VarChar(255)
+  userId    String   @db.VarChar(36)
+  /// True for magic-link sessions until the password elevates them.
+  limited   Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Account {
+  id                    String    @id @db.VarChar(36)
+  accountId             String    @db.VarChar(255)
+  providerId            String    @db.VarChar(64)
+  userId                String    @db.VarChar(36)
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?   @db.Text
+  /// scrypt(authKey), never the password.
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @db.VarChar(36)
+  identifier String   @db.VarChar(255)
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@index([identifier])
+  @@index([expiresAt])
+}
+
+model Passkey {
+  id           String    @id @db.VarChar(36)
+  name         String?   @db.VarChar(255)
+  publicKey    String    @db.Text
+  userId       String    @db.VarChar(36)
+  credentialID String    @db.VarChar(255)
+  counter      Int
+  deviceType   String    @db.VarChar(64)
+  backedUp     Boolean
+  transports   String?   @db.VarChar(255)
+  createdAt    DateTime? @default(now())
+  aaguid       String?   @db.VarChar(64)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([credentialID])
+}
+
+model UserKey {
+  id               String    @id @default(cuid()) @db.VarChar(36)
+  userId           String    @db.VarChar(36)
+  epoch            Int
+  /// X25519, 32 bytes.
+  publicKey        Bytes     @db.VarBinary(32)
+  /// XChaCha20-Poly1305(kek, sk): 32 + 16 bytes.
+  wrappedSecretKey Bytes     @db.VarBinary(64)
+  wrapNonce        Bytes     @db.VarBinary(24)
+  kdfSalt          Bytes     @db.VarBinary(16)
+  kdfOps           Int
+  kdfMemKib        Int
+  createdAt        DateTime  @default(now())
+  retiredAt        DateTime?
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, epoch])
+}
+
+model Question {
+  id           String         @id @default(cuid()) @db.VarChar(36)
+  userId       String         @db.VarChar(36)
+  /// 10 chars base64url. The migration sets this column to utf8mb4_bin: the
+  /// default collation would treat Tk3x and tk3x as one slug.
+  slug         String         @unique @db.VarChar(16)
+  text         String         @db.VarChar(200)
+  note         String?        @db.Text
+  status       QuestionStatus @default(LIVE)
+  requireName  Boolean        @default(false)
+  ogTone       OgTone         @default(INDIGO)
+  imageMode    ImageMode      @default(GENERATED)
+  imageVersion Int            @default(1)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @default(now()) @updatedAt
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  image        QuestionImage?
+  answers      Answer[]
+
+  @@index([userId])
+}
+
+model QuestionImage {
+  questionId String   @id @db.VarChar(36)
+  mime       String   @db.VarChar(32)
+  bytes      Bytes    @db.MediumBlob
+  updatedAt  DateTime @default(now()) @updatedAt
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+/// No IP, no user agent, no name or email column.
+model Answer {
+  id         String    @id @default(cuid()) @db.VarChar(36)
+  questionId String    @db.VarChar(36)
+  userId     String    @db.VarChar(36)
+  keyEpoch   Int
+  /// Sealed box, padded: 0x01 + crypto_box_seal(pad(json), pk).
+  ciphertext Bytes     @db.Blob
+  createdAt  DateTime  @default(now()) @db.DateTime(0)
+  readAt     DateTime?
+  question   Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, createdAt])
+  @@index([userId])
+}
+
+model MagicLink {
+  id        String   @id @default(cuid()) @db.VarChar(36)
+  /// SHA-256 of the token; the token itself is only in the emailed link.
+  tokenHash Bytes    @unique @db.VarBinary(32)
+  userId    String   @db.VarChar(36)
+  answerId  String   @db.VarChar(36)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model JobRun {
+  id         String    @id @default(cuid()) @db.VarChar(36)
+  name       String    @db.VarChar(64)
+  runKey     String    @db.VarChar(64)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  outcome    String?   @db.VarChar(500)
+
+  @@unique([name, runKey])
+}
