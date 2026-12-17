@@ -305,6 +305,8 @@ export async function changePassword(
     await tx.session.deleteMany({
       where: { userId, token: { not: session.session.token } },
     })
+    // A forwarded email must not keep working after the password changed.
+    await tx.magicLink.deleteMany({ where: { userId } })
   })
 }
 
@@ -318,6 +320,10 @@ export async function elevateSession(
   }
   await prisma.session.update({
     where: { id: session.session.id },
-    data: { limited: false },
+    // Back to a normal sign-in: 180 days from now (a magic-link session is short).
+    data: {
+      limited: false,
+      expiresAt: new Date(Date.now() + 180 * 86_400_000),
+    },
   })
 }

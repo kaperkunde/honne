@@ -5,11 +5,12 @@ import { WIRE_VERSION } from "@/lib/crypto/seal"
 import { sendAnswerEmail, type AnswerMail } from "@/lib/email"
 import { issueMagicLink } from "@/lib/magic"
 import { CAPS } from "@/lib/limits"
+import { SAFE_EMAIL } from "@/lib/crypto/seal"
 import { prisma } from "@/lib/prisma"
 import { answerReportUrl } from "@/lib/report"
 import { getAbuseEmail, getSiteUrl } from "@/lib/site"
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const EMAIL = SAFE_EMAIL
 
 export type Submission = {
   epoch: number

@@ -3,6 +3,7 @@ import {
   loadSodium,
   open as openSealed,
   openAnswer as openSealedAnswer,
+  assertKdfCost,
   recordFromWire,
   sealTo,
   unlockKeyRecord,
@@ -58,7 +59,9 @@ export class Vault {
     if (res.status === 401) return null
     if (!res.ok) throw new Error("Could not load your key.")
     const body = (await res.json()) as KeyRecordWire & { userId: string }
-    return { userId: body.userId, record: recordFromWire(body) }
+    const record = recordFromWire(body)
+    assertKdfCost({ ops: record.kdfOps, memKib: record.kdfMemKib })
+    return { userId: body.userId, record }
   }
 
   /** Looks for a key already stored on this device. Safe to call repeatedly. */

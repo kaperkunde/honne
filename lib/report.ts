@@ -3,7 +3,7 @@ import { POLICY } from "@/lib/policy-copy"
 
 /** A mailto: URL; spaces are %20 (not +) so every mail app reads it the same. */
 export function mailto(to: string, subject: string, body: string): string {
-  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  return `mailto:${encodeURIComponent(to).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
 export type AnswerReportInput = {

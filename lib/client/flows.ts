@@ -7,6 +7,7 @@ import {
   createKeyBundle,
   deriveKeys,
   loadSodium,
+  assertKdfCost,
   recordFromWire,
   recordToWire,
   toB64,
@@ -103,6 +104,8 @@ export async function signIn(input: {
     { email: input.email },
   )
   const { fromB64 } = await import("@/lib/crypto/encoding")
+  // A server must not be able to talk the browser into a cheap derivation.
+  assertKdfCost({ ops: params.ops, memKib: params.mem })
   const { authKey, kek } = deriveKeys(
     sodium,
     input.password,

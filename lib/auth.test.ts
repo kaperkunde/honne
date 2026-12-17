@@ -240,3 +240,105 @@ describe("magic links", () => {
     expect(hashMagicToken("nope")).toBeNull()
   })
 })
+
+describe("limited sessions on Better Auth endpoints", () => {
+  async function limitedHeaders() {
+    const user = await makeUser()
+    const { res } = await magicSession(user.id)
+    return { user, headers: cookieFrom(res) }
+  }
+  const call = (headers: Headers, path: string, method = "POST", body = {}) =>
+    auth.handler(
+      new Request(`${SITE}/api/auth${path}`, {
+        method,
+        headers: new Headers({
+          ...Object.fromEntries(headers),
+          "content-type": "application/json",
+          origin: SITE,
+        }),
+        ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
+      }),
+    )
+
+  it("refuses passkey registration, update-user, revoking and deleting", async () => {
+    const { headers } = await limitedHeaders()
+    for (const [method, path] of [
+      ["GET", "/passkey/generate-register-options"],
+      ["POST", "/passkey/verify-registration"],
+      ["POST", "/passkey/delete-passkey"],
+      ["POST", "/passkey/update-passkey"],
+      ["POST", "/update-user"],
+      ["POST", "/revoke-session"],
+      ["POST", "/revoke-sessions"],
+      ["POST", "/revoke-other-sessions"],
+      ["GET", "/list-sessions"],
+      ["POST", "/delete-user"],
+      ["POST", "/send-verification-email"],
+    ] as const) {
+      const res = await call(headers, path, method, { name: "x" })
+      expect(res.status, path).toBe(403)
+    }
+    expect(db.session).toHaveLength(1)
+  })
+
+  it("also refuses them through auth.api", async () => {
+    const { headers } = await limitedHeaders()
+    await expect(
+      auth.api.updateUser({ body: { name: "x" }, headers }),
+    ).rejects.toMatchObject({ status: "FORBIDDEN" })
+    await expect(auth.api.revokeSessions({ headers })).rejects.toMatchObject({
+      status: "FORBIDDEN",
+    })
+  })
+
+  it("lets a limited session read itself and sign out", async () => {
+    const { headers } = await limitedHeaders()
+    expect((await call(headers, "/get-session", "GET")).status).toBe(200)
+    expect((await call(headers, "/sign-out")).status).toBe(200)
+  })
+
+  it("lets a full session use them", async () => {
+    await makeUser()
+    const signIn = await auth.api.signInEmail({
+      body: { email: "kevin@example.com", password: AUTH_KEY },
+      asResponse: true,
+    })
+    const res = await call(cookieFrom(signIn), "/update-user", "POST", {
+      name: "Kev",
+    })
+    expect(res.status).toBe(200)
+  })
+
+  it("expires with the link, at 7 days at most, and does not roll", async () => {
+    const user = await makeUser()
+    const token = newMagicToken()
+    links.set(hashMagicToken(token)!.toString("hex"), {
+      userId: user.id,
+      answerId: "a",
+      expiresAt: new Date(Date.now() + 30 * 86_400_000),
+    })
+    const res = await auth.api.redeemMagicLink({
+      body: { token },
+      headers: new Headers(),
+      asResponse: true,
+    })
+    const row = db.session[0]
+    const days =
+      (new Date(row.expiresAt as Date).getTime() - Date.now()) / 86_400_000
+    expect(days).toBeGreaterThan(6.9)
+    expect(days).toBeLessThan(7.1)
+    const before = new Date(row.expiresAt as Date).getTime()
+    // A day and a bit later, a normal session would be extended.
+    row.updatedAt = new Date(Date.now() - 2 * 86_400_000)
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(Date.now() + 2 * 86_400_000)
+    try {
+      expect((await call(cookieFrom(res), "/get-session", "GET")).status).toBe(
+        200,
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(new Date(db.session[0].expiresAt as Date).getTime()).toBe(before)
+  })
+})

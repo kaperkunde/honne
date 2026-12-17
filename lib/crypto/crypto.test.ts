@@ -8,6 +8,7 @@ import {
   changePasswordKeys,
   createKeyBundle,
   deriveKeys,
+  assertKdfCost,
   deriveMaster,
   fromB64,
   loadSodium,
@@ -354,5 +355,28 @@ describe("password change and reset", () => {
         record: first.record,
       }),
     ).toThrow(WrongPasswordError)
+  })
+})
+
+describe("hardening", () => {
+  it("openAnswer drops an email that could inject mailto parameters", async () => {
+    const sodium = await loadSodium()
+    const kp = sodium.crypto_box_keypair()
+    const keys = { publicKey: kp.publicKey, secretKey: kp.privateKey }
+    const mk = (email: string) =>
+      openAnswer(
+        sodium,
+        sealAnswer(sodium, { q: "q1", text: "hi", email }, keys.publicKey),
+        keys,
+        "q1",
+      )
+    expect(mk("a@b.co").email).toBe("a@b.co")
+    expect(mk("a@b.co?bcc=x@evil.test").email).toBeUndefined()
+    expect(mk("a@b.co&body=x").email).toBeUndefined()
+  })
+
+  it("refuses a key derivation cost below the floor", () => {
+    expect(() => assertKdfCost({ ops: 1, memKib: 8 })).toThrow(/below/)
+    expect(() => assertKdfCost(KDF_DEFAULTS)).not.toThrow()
   })
 })

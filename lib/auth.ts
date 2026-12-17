@@ -79,6 +79,14 @@ export function buildAuth(deps: AuthDeps) {
       useSecureCookies: secure,
       cookiePrefix: "honne",
     },
+    // Better Auth's logger can print the email of a failed sign-in: keep the
+    // message, drop the details.
+    logger: {
+      level: "warn",
+      log: (level, message) => {
+        process.stderr.write(`[auth:${level}] ${message}\n`)
+      },
+    },
     // Our own in-memory limits (lib/limits.ts) run in front of the handler.
     rateLimit: { enabled: false },
     databaseHooks: {

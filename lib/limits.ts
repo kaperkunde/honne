@@ -75,6 +75,11 @@ export function limitAuth(headers: Headers, email?: string): LimitResult {
   return perIp
 }
 
+/** The per-email half of `limitAuth`, for routes that read the email from the body after the per-client check. */
+export function limitAuthEmail(email: string): LimitResult {
+  return hit("auth-email", labelHash(email), RULES.authPerEmail)
+}
+
 /** Sign-up, reset and rekey: expensive writes. */
 export function limitAccount(headers: Headers): LimitResult {
   return hit("account-ip", ipHash(headers), RULES.accountPerIp)

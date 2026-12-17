@@ -1,6 +1,6 @@
 import { isSameOrigin } from "@kaperkunde/security"
 
-import { json } from "@/lib/http"
+import { json, readBodyBytes } from "@/lib/http"
 import { prisma } from "@/lib/prisma"
 import {
   ImageError,
@@ -21,9 +21,8 @@ export async function PUT(request: Request, ctx: Ctx) {
     const { id } = await ctx.params
     const q = await ownedQuestion(user.id, id)
     if (!q) return json({ error: "not_found" }, 404)
-    const declared = Number(request.headers.get("content-length") ?? 0)
-    if (declared > MAX_UPLOAD_BYTES) return json({ error: "too_big" }, 413)
-    const bytes = new Uint8Array(await request.arrayBuffer())
+    const bytes = await readBodyBytes(request, MAX_UPLOAD_BYTES)
+    if (!bytes) return json({ error: "too_big" }, 413)
     let jpeg: Buffer
     try {
       jpeg = await reencodeUpload(bytes)

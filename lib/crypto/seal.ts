@@ -60,6 +60,9 @@ export function sealAnswer(
 }
 
 /** Opens an answer and checks it belongs to `questionId`. */
+/** An address that is safe to put in a mailto: link: no `?`, `&`, `%`, quotes, commas or spaces. */
+export const SAFE_EMAIL = /^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
+
 export function openAnswer(
   sodium: Sodium,
   wire: Uint8Array,
@@ -90,6 +93,9 @@ export function openAnswer(
     q: p.q,
     text: p.text,
     ...(typeof p.name === "string" ? { name: p.name } : {}),
-    ...(typeof p.email === "string" ? { email: p.email } : {}),
+    // Only a plain address: it ends up in a mailto: link and in Reply-To.
+    ...(typeof p.email === "string" && SAFE_EMAIL.test(p.email)
+      ? { email: p.email }
+      : {}),
   }
 }

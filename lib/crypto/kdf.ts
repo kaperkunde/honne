@@ -63,3 +63,12 @@ export function deriveKeys(
     sodium.memzero(master)
   }
 }
+
+/** The cheapest Argon2id cost the client accepts from a server (matches the server's floor for stored keys). */
+export const KDF_FLOOR = { ops: 2, memKib: 19 * 1024 } as const
+
+/** Throws when a server hands out a cost below the floor: it could be fishing for a brute-forceable authKey. */
+export function assertKdfCost(params: KdfParams): void {
+  if (params.ops < KDF_FLOOR.ops || params.memKib < KDF_FLOOR.memKib)
+    throw new Error("The key derivation cost is below the allowed minimum.")
+}

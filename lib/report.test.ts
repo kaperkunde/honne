@@ -4,6 +4,7 @@ import { POLICY } from "./policy-copy"
 import {
   answerReportBody,
   answerReportUrl,
+  mailto,
   pageReportBody,
   pageReportUrl,
 } from "./report"
@@ -106,5 +107,15 @@ describe("reports (plan section 9)", () => {
     expect(pageReportUrl({ to: "abuse@kaperkun.de", siteUrl: site })).toContain(
       "subject=Honne%20report%3A%20question%20page",
     )
+  })
+})
+
+describe("mailto injection", () => {
+  it("encodes the recipient so it cannot add parameters", () => {
+    const url = mailto("a@b.co?bcc=x@evil.test", "s", "b")
+    expect(url.startsWith("mailto:a@b.co%3Fbcc%3Dx%40evil.test?subject=")).toBe(
+      true,
+    )
+    expect(url.split("?")).toHaveLength(2)
   })
 })

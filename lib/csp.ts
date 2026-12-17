@@ -25,4 +25,6 @@ export const STATIC_SECURITY_HEADERS: Record<string, string> = {
   "X-Frame-Options": "DENY",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
   "Cross-Origin-Opener-Policy": "same-origin",
+  // The site is https only; a proxy that also sends this does no harm.
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 }
