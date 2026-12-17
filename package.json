@@ -28,7 +28,7 @@
   "dependencies": {
     "@better-auth/passkey": "~1.7.30",
     "@kaperkunde/legal": "^0.3.1",
-    "@kaperkunde/legal-docs": "^1.0.81",
+    "@kaperkunde/legal-docs": "^1.0.82",
     "@kaperkunde/mail": "^0.5.0",
     "@kaperkunde/next-kit": "^0.2.0",
     "@kaperkunde/security": "^0.5.0",
