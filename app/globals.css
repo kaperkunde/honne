@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "@kaperkunde/ui/base.css";
+@import "./theme-honne.css";
+@import "./honne.css";
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+}
+
+a {
+  color: inherit;
+}

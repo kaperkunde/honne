@@ -1,0 +1,105 @@
+/*
+ * Honne theme: warm paper, ink-blue and one vermilion stamp (hanko), in the
+ * @kaperkunde/ui token contract. Values are from the approved design
+ * (design/project/honne.css). Light on :root, dark under prefers-color-scheme
+ * and under [data-theme="dark"]; [data-theme="light"] pins light.
+ *
+ * TODO: replace with `@import "@kaperkunde/ui/themes/honne.css"` once the
+ * ui-theme change is published. This local copy is the same contract.
+ */
+
+@theme inline {
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-zen), var(--font-figtree), sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --background: #f7f4ee;
+  --foreground: #1d2130;
+  --card: #fffdf9;
+  --card-foreground: #1d2130;
+  --popover: #fffdf9;
+  --popover-foreground: #1d2130;
+  --primary: #28496f;
+  --primary-foreground: #ffffff;
+  --secondary: #e9e3d6;
+  --secondary-foreground: #1d2130;
+  --muted: #efeae0;
+  --muted-foreground: #5a5f70;
+  --accent: #c93a27;
+  --accent-foreground: #ffffff;
+  --destructive: #b3261e;
+  --warning: #f6e7b8;
+  --warning-foreground: #5a4300;
+  --success: #2b6e4f;
+  --border: #d9d1c3;
+  --input: #b9af9d;
+  --field: #ffffff;
+  --ring: #28496f;
+  --tint: #e4ebf4;
+  --card-shadow:
+    0 1px 0 rgb(29 33 48 / 0.04), 0 10px 28px -14px rgb(29 33 48 / 0.22);
+  --radius: 14px;
+  --heading-weight: 700;
+  --heading-tracking: -0.01em;
+  --heading-color: currentcolor;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #12151c;
+    --foreground: #ece8e0;
+    --card: #1a1e28;
+    --card-foreground: #ece8e0;
+    --popover: #1a1e28;
+    --popover-foreground: #ece8e0;
+    --primary: #9dbdeb;
+    --primary-foreground: #10151f;
+    --secondary: #252b38;
+    --secondary-foreground: #ece8e0;
+    --muted: #1f2430;
+    --muted-foreground: #a8aebd;
+    --accent: #f08a78;
+    --accent-foreground: #1a0d0a;
+    --destructive: #f2877f;
+    --warning: #3a3015;
+    --warning-foreground: #f2d98b;
+    --success: #7ccba0;
+    --border: #2e3545;
+    --input: #566079;
+    --field: #12151c;
+    --ring: #9dbdeb;
+    --tint: #1e2a3d;
+    --card-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #12151c;
+  --foreground: #ece8e0;
+  --card: #1a1e28;
+  --card-foreground: #ece8e0;
+  --popover: #1a1e28;
+  --popover-foreground: #ece8e0;
+  --primary: #9dbdeb;
+  --primary-foreground: #10151f;
+  --secondary: #252b38;
+  --secondary-foreground: #ece8e0;
+  --muted: #1f2430;
+  --muted-foreground: #a8aebd;
+  --accent: #f08a78;
+  --accent-foreground: #1a0d0a;
+  --destructive: #f2877f;
+  --warning: #3a3015;
+  --warning-foreground: #f2d98b;
+  --success: #7ccba0;
+  --border: #2e3545;
+  --input: #566079;
+  --field: #12151c;
+  --ring: #9dbdeb;
+  --tint: #1e2a3d;
+  --card-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.7);
+}
