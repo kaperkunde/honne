@@ -1,0 +1,142 @@
+# Checks, the end-to-end suite and a Docker image build check, on pull requests
+# into `main` and on demand. All jobs run on GitHub-hosted runners (public
+# repository). Actions are pinned by commit SHA.
+#
+# `static` and `build` need no services or secrets. `e2e` runs Playwright
+# against a production build backed by a throwaway MySQL service container and
+# a Mailpit that catches the app's email; it is skipped for Renovate's pull
+# requests. `docker` builds both image stages without pushing.
+
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm build
+
+  e2e:
+    # Never on Renovate's pull requests: they merge themselves once static and
+    # build pass.
+    if: ${{ !startsWith(github.head_ref, 'renovate/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Throwaway credentials for this job's own container; not secrets.
+          MYSQL_DATABASE: honne
+          MYSQL_USER: honne
+          MYSQL_PASSWORD: honne
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+      # SMTP on 1025; the suite reads the inbox through the API on 8025.
+      mailpit:
+        image: axllent/mailpit:v1.34
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      CI: "true"
+      DATABASE_URL: mysql://honne:honne@127.0.0.1:3306/honne
+      HONNE_SITE_URL: http://localhost:3000
+      HONNE_SMTP_HOST: 127.0.0.1
+      HONNE_SMTP_PORT: "1025"
+      HONNE_SMTP_FROM: Honne <honne@example.test>
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+
+      - name: Generate a throwaway auth secret
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "HONNE_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Apply migrations
+        run: pnpm db:migrate
+
+      - name: Build
+        run: pnpm build
+
+      - name: Run the e2e suite
+        run: pnpm e2e
+
+      - name: Upload Playwright report and traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-artifacts
+          path: e2e/.artifacts
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: ignore
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build the migrate image
+        run: docker build --target migrate -t honne-migrate:ci .
+      - name: Build the runner image
+        run: docker build --target runner -t honne:ci .
+      - name: Check the image holds the files read at run time
+        run: |
+          docker run --rm --entrypoint sh honne:ci -c \
+            'test -d assets/fonts && test -d node_modules/@kaperkunde/legal-docs && test "$(id -un)" = node'
