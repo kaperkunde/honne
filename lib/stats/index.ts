@@ -95,12 +95,36 @@ export function anonHeaders(source: Headers): Headers {
   return out
 }
 
-/** A page view of the public question page: template only, no visitor. */
-export async function recordQuestionPageView(headers: Headers): Promise<void> {
+/** A page view of an answerer's page: template only, no visitor. */
+export async function recordAnswererPageView(
+  headers: Headers,
+  path: "/q/[slug]" | "/r",
+): Promise<void> {
   await getAnonStats().pageview(anonHeaders(headers), {
-    path: "/q/[slug]",
+    path,
     referrer: "",
     entry: true,
+  })
+}
+
+/** A page view of the public question page: template only, no visitor. */
+export async function recordQuestionPageView(headers: Headers): Promise<void> {
+  await recordAnswererPageView(headers, "/q/[slug]")
+}
+
+/** An answerer made a private reply link: a count, nothing attached. */
+export async function recordReplyLinkMade(headers: Headers): Promise<void> {
+  await getAnonStats().event(anonHeaders(headers), "reply_link_made", {
+    path: "/q/[slug]",
+    referrer: "",
+  })
+}
+
+/** An answerer posted a follow-up in a thread: a count, nothing attached. */
+export async function recordFollowupSent(headers: Headers): Promise<void> {
+  await getAnonStats().event(anonHeaders(headers), "followup_sent", {
+    path: "/r",
+    referrer: "",
   })
 }
 
@@ -117,6 +141,7 @@ export type AskerEvent =
   | "question_paused"
   | "question_deleted"
   | "link_regenerated"
+  | "reply_sent"
 
 /** A counted asker action. No ids, no attributes. */
 export async function recordAskerEvent(

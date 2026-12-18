@@ -48,6 +48,8 @@ export type AnswerPayload = {
   text: string
   name?: string
   email?: string
+  /** Present when the answerer allowed replies: the thread key, base64url (43 chars). */
+  reply?: { k: string }
 }
 
 export function sealAnswer(
@@ -96,6 +98,10 @@ export function openAnswer(
     // Only a plain address: it ends up in a mailto: link and in Reply-To.
     ...(typeof p.email === "string" && SAFE_EMAIL.test(p.email)
       ? { email: p.email }
+      : {}),
+    // Only a well-formed key: anything else is dropped, not guessed at.
+    ...(typeof p.reply?.k === "string" && /^[A-Za-z0-9_-]{43}$/.test(p.reply.k)
+      ? { reply: { k: p.reply.k } }
       : {}),
   }
 }

@@ -375,6 +375,31 @@ describe("hardening", () => {
     expect(mk("a@b.co&body=x").email).toBeUndefined()
   })
 
+  it("openAnswer keeps a well-formed reply key and drops a malformed one", async () => {
+    const sodium = await loadSodium()
+    const kp = sodium.crypto_box_keypair()
+    const keys = { publicKey: kp.publicKey, secretKey: kp.privateKey }
+    const open = (payload: Record<string, unknown>) =>
+      openAnswer(
+        sodium,
+        sealTo(
+          sodium,
+          new TextEncoder().encode(
+            JSON.stringify({ v: 1, q: "q1", text: "hi", ...payload }),
+          ),
+          keys.publicKey,
+        ),
+        keys,
+        "q1",
+      )
+    const k = toB64(sodium.randombytes_buf(32))
+    expect(open({ reply: { k } }).reply).toEqual({ k })
+    expect(open({ reply: { k: "short" } }).reply).toBeUndefined()
+    expect(open({ reply: { k: 5 } }).reply).toBeUndefined()
+    expect(open({ reply: "x" }).reply).toBeUndefined()
+    expect("reply" in open({})).toBe(false)
+  })
+
   it("refuses a key derivation cost below the floor", () => {
     expect(() => assertKdfCost({ ops: 1, memKib: 8 })).toThrow(/below/)
     expect(() => assertKdfCost(KDF_DEFAULTS)).not.toThrow()

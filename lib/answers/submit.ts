@@ -1,5 +1,7 @@
 import "server-only"
 
+import { isUniqueViolation } from "@kaperkunde/next-kit/prisma"
+
 import { fromB64 } from "@/lib/crypto/encoding"
 import { WIRE_VERSION } from "@/lib/crypto/seal"
 import { sendAnswerEmail, type AnswerMail } from "@/lib/email"
@@ -7,15 +9,38 @@ import { issueMagicLink } from "@/lib/magic"
 import { CAPS } from "@/lib/limits"
 import { SAFE_EMAIL } from "@/lib/crypto/seal"
 import { prisma } from "@/lib/prisma"
+import { parseThreadCiphertext } from "@/lib/replies/rules"
 import { answerReportUrl } from "@/lib/report"
 import { getAbuseEmail, getSiteUrl } from "@/lib/site"
 
 const EMAIL = SAFE_EMAIL
 
+/** Sent when the answerer ticked "Allow replies": the hash of their lookup token and their own encrypted copy. */
+export type ReplyStart = { lookupHash: Uint8Array; ownCopy: Uint8Array }
+
 export type Submission = {
   epoch: number
   ciphertext: Uint8Array
   mail: AnswerMail | null
+  reply: ReplyStart | null
+}
+
+/** `{ lookupHash, ownCopy }` or null when absent; `false` when present but malformed. */
+function parseReply(value: unknown): ReplyStart | null | false {
+  if (value === undefined || value === null) return null
+  if (typeof value !== "object" || Array.isArray(value)) return false
+  const r = value as Record<string, unknown>
+  if (typeof r.lookupHash !== "string" || r.lookupHash.length !== 43)
+    return false
+  let lookupHash: Uint8Array
+  try {
+    lookupHash = fromB64(r.lookupHash)
+  } catch {
+    return false
+  }
+  if (lookupHash.length !== 32) return false
+  const ownCopy = parseThreadCiphertext(r.ownCopy)
+  return ownCopy ? { lookupHash, ownCopy } : false
 }
 
 /** Reads the body of an answer post, or null when anything is malformed or over a cap. */
@@ -23,7 +48,7 @@ export function parseSubmission(
   body: Record<string, unknown> | null,
 ): Submission | null {
   if (!body) return null
-  const { epoch, ciphertext, mail } = body
+  const { epoch, ciphertext, mail, reply } = body
   if (!Number.isInteger(epoch) || (epoch as number) < 1) return null
   if (
     typeof ciphertext !== "string" ||
@@ -38,6 +63,9 @@ export function parseSubmission(
   }
   if (bytes.length < 2 || bytes.length > CAPS.ciphertextBytes) return null
   if (bytes[0] !== WIRE_VERSION) return null
+
+  const parsedReply = parseReply(reply)
+  if (parsedReply === false) return null
 
   let parsed: AnswerMail | null = null
   if (mail !== undefined && mail !== null) {
@@ -69,15 +97,20 @@ export function parseSubmission(
       ...(email?.trim() ? { email: email.trim() } : {}),
     }
   }
-  return { epoch: epoch as number, ciphertext: bytes, mail: parsed }
+  return {
+    epoch: epoch as number,
+    ciphertext: bytes,
+    mail: parsed,
+    reply: parsedReply,
+  }
 }
 
 export type SubmitResult =
-  | { ok: true; id: string }
+  | { ok: true; id: string; replyLink: boolean }
   | { ok: false; status: 404 | 409 | 400 | 502; error: string; epoch?: number }
 
 /**
- * Stores one sealed answer and, when notifications are on, emails it in the
+ * Stores one sealed answer (and its reply thread, when the answerer allowed replies) and, when notifications are on, emails it in the
  * same request. If the mail is refused the row is deleted again: an answer is
  * never kept without its email when notifications are on. Nothing about the
  * request (body, address, agent) is written or logged here.
@@ -121,15 +154,33 @@ export async function submitAnswer(
     return { ok: false, status: 400, error: "name_required" }
   }
 
-  const row = await prisma.answer.create({
-    data: {
-      questionId: question.id,
-      userId: question.userId,
-      keyEpoch: sub.epoch,
-      ciphertext: new Uint8Array(sub.ciphertext),
-    },
-    select: { id: true, createdAt: true },
-  })
+  let row: { id: string; createdAt: Date }
+  try {
+    row = await prisma.answer.create({
+      data: {
+        questionId: question.id,
+        userId: question.userId,
+        keyEpoch: sub.epoch,
+        ciphertext: new Uint8Array(sub.ciphertext),
+        ...(sub.reply
+          ? {
+              thread: {
+                create: {
+                  lookupHash: new Uint8Array(sub.reply.lookupHash),
+                  ownCopy: new Uint8Array(sub.reply.ownCopy),
+                },
+              },
+            }
+          : {}),
+      },
+      select: { id: true, createdAt: true },
+    })
+  } catch (error) {
+    // Two answers with the same reply link secret: refuse, never merge threads.
+    if (sub.reply && isUniqueViolation(error))
+      return { ok: false, status: 400, error: "bad_request" }
+    throw error
+  }
 
   if (sub.mail) {
     try {
@@ -152,9 +203,10 @@ export async function submitAnswer(
       })
     } catch {
       // The error is dropped on purpose: it could carry the message text.
+      // The thread goes with the answer (cascade).
       await prisma.answer.delete({ where: { id: row.id } }).catch(() => {})
       return { ok: false, status: 502, error: "mail_failed" }
     }
   }
-  return { ok: true, id: row.id }
+  return { ok: true, id: row.id, replyLink: sub.reply !== null }
 }

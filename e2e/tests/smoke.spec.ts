@@ -8,6 +8,7 @@ const PAGES = [
   "/reset/some-token",
   "/privacy",
   "/terms",
+  "/r",
 ]
 
 test.describe("pages", () => {

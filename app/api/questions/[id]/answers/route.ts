@@ -4,6 +4,7 @@ import { toB64 } from "@/lib/crypto/encoding"
 import { json } from "@/lib/http"
 import { prisma } from "@/lib/prisma"
 import { ownedQuestion } from "@/lib/questions/service"
+import { replySummaries } from "@/lib/replies/service"
 import {
   requireFullSession,
   requireSession,
@@ -41,12 +42,17 @@ export async function GET(request: Request, ctx: Ctx) {
       prisma.answer.count({ where }),
     ])
     const page = rows.slice(0, PAGE_SIZE)
+    const replies = await replySummaries(
+      user.id,
+      page.map((a) => a.id),
+    )
     return json({
       answers: page.map((a) => ({
         id: a.id,
         createdAt: a.createdAt.toISOString(),
         readAt: a.readAt?.toISOString() ?? null,
         ciphertext: toB64(new Uint8Array(a.ciphertext)),
+        replies: replies.get(a.id) ?? { allowed: false, unread: 0 },
       })),
       next: rows.length > PAGE_SIZE ? page[page.length - 1].id : null,
       total,

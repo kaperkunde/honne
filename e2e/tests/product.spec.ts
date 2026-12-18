@@ -11,6 +11,12 @@ const PASSWORD = "correct horse battery staple"
 const NEW_PASSWORD = "a brand new password for later"
 const ANSWER = "Honestly, more notice before deadlines move would help me plan."
 const QUESTION = "What is one thing I could do better as a teammate?"
+const THREAD_ANSWER =
+  "Your stand-ups run long, and the quiet people never get to speak."
+const ASKER_REPLY = "Thank you. Which stand-up was the worst one for you?"
+const FOLLOWUP = "The Monday one: it ran forty minutes past the plan."
+const SECOND_ANSWER = "Please send the notes the same day."
+const MAIL_REPLY = "Noted, I will send them by the end of the day."
 
 test.describe.configure({ mode: "serial" })
 test.setTimeout(180_000)
@@ -126,6 +132,144 @@ test("the whole story", async ({ browser, page }) => {
     phone.getByRole("article").getByRole("link", { name: "Report abuse" }),
   ).toBeVisible()
   await fresh.close()
+
+  // Replies. A guest ticks "Allow ... to reply" and gets a private link; no
+  // request carries the link's secret.
+  const secrets: string[] = []
+  const seen: string[] = []
+  const posted: string[] = []
+  const watch = (p: Page) =>
+    p.on("request", (r) => {
+      seen.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`)
+      if (r.method() === "POST") posted.push(r.postData() ?? "")
+    })
+  const talker = await browser.newContext()
+  const talk = await talker.newPage()
+  watch(talk)
+  await talk.goto(`/q/${slug}`)
+  await talk.getByLabel("Your answer").fill(THREAD_ANSWER)
+  await talk.getByLabel(/Allow .* to reply/).check()
+  await talk.getByRole("button", { name: "Send my answer" }).click()
+  await expect(
+    talk.getByRole("heading", { name: "Your private reply link" }),
+  ).toBeVisible()
+  const replyLink = await talk
+    .getByLabel("Your private reply link")
+    .inputValue()
+  expect(replyLink).toMatch(/\/r#k=[A-Za-z0-9_-]{43}$/)
+  secrets.push(replyLink.split("#k=")[1])
+  const threadSent = JSON.parse(posted.find((b) => b.includes('"reply"'))!)
+  expect(Object.keys(threadSent.mail).sort()).toEqual(["text"])
+  expect(Object.keys(threadSent.reply).sort()).toEqual([
+    "lookupHash",
+    "ownCopy",
+  ])
+  await talker.close()
+
+  // The asker opens the answer and writes back.
+  await page.goto("/dashboard")
+  await page
+    .getByRole("button", { name: new RegExp(QUESTION.slice(0, 20)) })
+    .click()
+  await page.getByRole("link", { name: /stand-ups run long/ }).click()
+  await page.waitForURL("**/a/*")
+  const threadUrl = page.url()
+  await expect(page.getByRole("heading", { name: "Replies" })).toBeVisible()
+  await expect(page.getByText("They gave no email address.")).toBeVisible()
+  await page.getByLabel("Your reply").fill(ASKER_REPLY)
+  await page.getByRole("button", { name: "Send reply" }).click()
+  await expect(page.getByText("Your reply has been left")).toBeVisible()
+
+  // A fresh browser opens the private link, reads, and writes back.
+  const reader = await browser.newContext()
+  const read = await reader.newPage()
+  watch(read)
+  await read.goto(replyLink)
+  await expect(read.getByText(THREAD_ANSWER)).toBeVisible()
+  await expect(read.getByText(ASKER_REPLY)).toBeVisible()
+  expect(read.url()).toContain("#k=")
+  await read.getByLabel("Your reply").fill(FOLLOWUP)
+  await read.getByRole("button", { name: "Send reply" }).click()
+  await expect(read.getByText(FOLLOWUP)).toBeVisible()
+
+  // The asker gets the follow-up by email, and sees it in the thread.
+  const followMail = await mail.waitFor({
+    to: email,
+    subject: "New reply:",
+    since,
+  })
+  expect(followMail.Text).toContain(FOLLOWUP)
+  await page.goto("/dashboard")
+  await expect(page.getByText("1 new reply")).toBeVisible()
+  await page.goto(threadUrl)
+  await expect(page.getByText(FOLLOWUP)).toBeVisible()
+
+  // A second answer with an email address: not anonymous, and the reply is emailed.
+  const maya = `maya-${run}@example.com`
+  const second = await browser.newContext()
+  const two = await second.newPage()
+  watch(two)
+  await two.goto(`/q/${slug}`)
+  await two.getByLabel("Your answer").fill(SECOND_ANSWER)
+  await two.getByLabel(/Your email/).fill(maya)
+  await expect(
+    two.getByText(/Leaving an email address means you are not anonymous/),
+  ).toBeVisible()
+  await two.getByLabel(/Allow .* to reply/).check()
+  await expect(two.getByText(/not end-to-end encrypted/)).toBeVisible()
+  await two.getByRole("button", { name: "Send my answer" }).click()
+  await expect(
+    two.getByRole("heading", { name: "Your private reply link" }),
+  ).toBeVisible()
+  secrets.push(
+    (await two.getByLabel("Your private reply link").inputValue()).split(
+      "#k=",
+    )[1],
+  )
+  await second.close()
+  await page.goto("/dashboard")
+  await page
+    .getByRole("button", { name: new RegExp(QUESTION.slice(0, 20)) })
+    .click()
+  await page.getByRole("link", { name: /same day/ }).click()
+  await page.waitForURL("**/a/*")
+  await expect(page.getByText(/not end-to-end encrypted/)).toBeVisible()
+  await page.getByLabel("Your reply").fill(MAIL_REPLY)
+  await page.getByRole("button", { name: "Send reply" }).click()
+  await expect(page.getByText(`Sent, and emailed to ${maya}.`)).toBeVisible()
+  const replyMail = await mail.waitFor({
+    to: maya,
+    subject: "A reply to your answer",
+    since,
+  })
+  expect(replyMail.Text).toContain(MAIL_REPLY)
+  expect(replyMail.Text).not.toContain("#k=")
+  expect(replyMail.HTML).not.toContain("#k=")
+
+  // The asker closes replies on the first thread; the guest sees it.
+  await page.goto(threadUrl)
+  await page.getByRole("button", { name: "Close replies" }).click()
+  await expect(
+    page.getByText("Replies are closed on this answer"),
+  ).toBeVisible()
+  await read.getByRole("button", { name: "Check for new replies" }).click()
+  await expect(read.getByText(/closed this thread/)).toBeVisible()
+
+  // Deleting an answer takes its thread with it: the link then says so.
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
+  await page.getByRole("button", { name: "Yes, delete this answer" }).click()
+  await page.waitForURL("**/dashboard?q=*")
+  await read.getByRole("button", { name: "Check for new replies" }).click()
+  await expect(read.getByText(/no longer here/).first()).toBeVisible()
+  await reader.close()
+  await page.getByRole("link", { name: /same day/ }).click()
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
+  await page.getByRole("button", { name: "Yes, delete this answer" }).click()
+  await page.waitForURL("**/dashboard?q=*")
+
+  // Neither link secret was in any request, in a URL or a body.
+  for (const secret of secrets)
+    for (const entry of seen) expect(entry).not.toContain(secret)
 
   // Forgot the password: reset, then the old answer is listed as unreadable.
   await page.getByRole("button", { name: "Sign out" }).first().click()

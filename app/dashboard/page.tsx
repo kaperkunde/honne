@@ -20,7 +20,7 @@ export default async function DashboardPage({
 }) {
   const { user, session } = await pageSession("/dashboard")
   const { q } = await searchParams
-  const questions = await listQuestions(user.id)
+  const questions = await listQuestions(user.id, user.keyEpoch)
   return (
     <PageFrame>
       <AppHeader name={user.name} email={user.email} />

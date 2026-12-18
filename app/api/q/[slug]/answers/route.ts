@@ -5,13 +5,14 @@ import { badRequest, json, readJson } from "@/lib/http"
 import { limitAnswer, limitUnknownSlug, tooMany } from "@/lib/limits"
 import { prisma } from "@/lib/prisma"
 import { SLUG_RE } from "@/lib/questions/slug"
-import { recordAnswerSent } from "@/lib/stats"
+import { recordAnswerSent, recordReplyLinkMade } from "@/lib/stats"
 
 export const dynamic = "force-dynamic"
 
 /**
- * POST { epoch, ciphertext, mail? }. The answer arrives already sealed to the
- * asker's public key. Rate limits are in memory, keyed by a keyed hash of the
+ * POST { epoch, ciphertext, mail?, reply? }. The answer arrives already sealed to the
+ * asker's public key. `reply` is only the hash of the lookup token and the
+ * answerer's own encrypted copy: the reply link itself never reaches here. Rate limits are in memory, keyed by a keyed hash of the
  * address. No body, address or user agent is logged or stored.
  */
 export async function POST(
@@ -41,6 +42,7 @@ export async function POST(
   if (result.ok) {
     // A bare count: no slug, no visitor number, nothing attached.
     await recordAnswerSent(request.headers)
+    if (result.replyLink) await recordReplyLinkMade(request.headers)
     return json({ ok: true }, 201)
   }
   return json(

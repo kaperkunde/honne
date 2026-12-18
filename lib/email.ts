@@ -3,7 +3,7 @@ import { OPERATOR } from "@kaperkunde/next-kit"
 
 import { longStamp } from "@/lib/format"
 import { POLICY } from "@/lib/policy-copy"
-import { getSiteUrl } from "@/lib/site"
+import { getAbuseEmail, getSiteUrl } from "@/lib/site"
 
 /** Honne's mail theme: the light tokens, with `color-scheme: light dark`. */
 export function honneEmailTheme(siteUrl: string): EmailTheme {
@@ -131,5 +131,84 @@ export async function sendAnswerEmail(input: {
     ],
     reason:
       "You are getting this because someone answered a question you asked on Honne. This email holds the only readable copy of the answer; in Honne it stays encrypted, and we cannot read it.",
+  })
+}
+
+const REPLY_FOOTNOTE =
+  "To write back, open the private reply link you were given when you sent your answer. Honne does not have that link and cannot send it to you. Do not reply to this email: it will not reach them. If you lost the link, you can send a new answer on the question page."
+
+function shorten(question: string): string {
+  return question.length > 80 ? `${question.slice(0, 79)}…` : question
+}
+
+/**
+ * The asker's reply, emailed to an answerer who left an address and allowed
+ * replies. The reply text is the only readable copy that leaves the browser.
+ * No Reply-To (the asker's address is not disclosed), no button (the server
+ * does not have the answerer's reply link and cannot make one).
+ */
+export async function sendReplyEmail(input: {
+  to: string
+  askerName: string
+  question: string
+  slug: string
+  answerId: string
+  text: string
+  reportUrl: string
+}) {
+  const site = getSiteUrl()
+  const name = input.askerName.trim()
+  await mailer.send({
+    to: input.to,
+    subject: `A reply to your answer: "${shorten(input.question)}"`,
+    heading: name
+      ? `${name} replied to your answer`
+      : "The person you answered replied",
+    paragraphs: ["The question", [{ strong: input.question }], "Their reply"],
+    quote: input.text.trim().split(/\r?\n/),
+    footnote: REPLY_FOOTNOTE,
+    links: [
+      { label: "Report this reply", url: input.reportUrl },
+      { label: "The question page", url: `${site}/q/${input.slug}` },
+    ],
+    reason: `You are getting this because this address was typed in with an answer to a question on Honne, with replies allowed. If that was not you, you can ignore this email or tell us at ${getAbuseEmail()}. This email is the readable copy of the reply; in Honne it stays encrypted, and we cannot read it.`,
+  })
+}
+
+/**
+ * The answerer's follow-up, emailed to the asker when notifications are on.
+ * Like a new answer: the quote is the only readable copy, the button signs the
+ * asker in for this answer. No Reply-To: the server does not know an address.
+ */
+export async function sendFollowupEmail(input: {
+  to: string
+  question: string
+  slug: string
+  answerId: string
+  receivedAt: Date
+  magicUrl: string
+  reportUrl: string
+  text: string
+}) {
+  const site = getSiteUrl()
+  await mailer.send({
+    to: input.to,
+    subject: `New reply: "${shorten(input.question)}"`,
+    heading: "Someone wrote back under an answer",
+    paragraphs: [
+      "Your question",
+      [{ strong: input.question }],
+      [{ strong: "Received: " }, longStamp(input.receivedAt, true)],
+      "What they wrote",
+    ],
+    quote: input.text.trim().split(/\r?\n/),
+    cta: { text: "Open this thread", url: input.magicUrl },
+    footnote: `The button signs you in on this device, so you can read the thread in Honne. It is a shortcut, not a key: it cannot unlock your data. It works for 7 days. ${POLICY.abuseGuidance.email}`,
+    links: [
+      { label: "Report this reply", url: input.reportUrl },
+      { label: "Manage notifications", url: `${site}/account#notifications` },
+    ],
+    reason:
+      "You are getting this because someone wrote back under an answer to a question you asked on Honne. This email holds the only readable copy of the message; in Honne it stays encrypted, and we cannot read it.",
   })
 }

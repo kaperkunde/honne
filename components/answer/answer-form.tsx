@@ -5,7 +5,17 @@ import { useState, type FormEvent } from "react"
 
 import { CheckIcon, PersonIcon } from "@/components/icons"
 import { Note } from "@/components/note"
-import { fromB64, loadSodium, sealAnswer, toB64 } from "@/lib/crypto"
+import {
+  THREAD_DIR,
+  deriveThread,
+  fromB64,
+  loadSodium,
+  newReplySecret,
+  replyUrl,
+  sealAnswer,
+  sealThreadMessage,
+  toB64,
+} from "@/lib/crypto"
 import { CAPS } from "@/lib/limits"
 import { POLICY } from "@/lib/policy-copy"
 
@@ -50,6 +60,11 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
   const [error, setError] = useState<string | null>(null)
   const [gone, setGone] = useState(false)
   const [sentAnon, setSentAnon] = useState(true)
+  const [allowReplies, setAllowReplies] = useState(false)
+  // The private reply link lives in this state and nowhere else: not in storage, not in a cookie.
+  const [replyLink, setReplyLink] = useState<string | null>(null)
+  const [sentEmail, setSentEmail] = useState(false)
+  const [copied, setCopied] = useState(false)
   const who = target.askerName || "the person who asked"
   const anonymous = !name.trim() && !email.trim()
 
@@ -63,11 +78,32 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
     try {
       const sodium = await loadSodium()
       let { publicKey, epoch, notify } = target
+      // One link secret per submit, kept across the retry below. It is never sent.
+      const secret = allowReplies ? newReplySecret(sodium) : null
+      const thread = secret ? deriveThread(sodium, secret) : null
       const payload = {
         q: target.questionId,
         text,
         ...(name.trim() ? { name: name.trim() } : {}),
         ...(email.trim() ? { email: email.trim() } : {}),
+        ...(thread ? { reply: { k: toB64(thread.key) } } : {}),
+      }
+      // What the server keeps for the thread: the hash of the lookup token and
+      // the answerer's own copy, which only the link can open.
+      const reply = thread
+        ? {
+            lookupHash: toB64(thread.lookupHash),
+            ownCopy: sealThreadMessage(
+              sodium,
+              thread.key,
+              THREAD_DIR.ownCopy,
+              text,
+            ),
+          }
+        : null
+      if (reply && reply.ownCopy.length > CAPS.threadCipherBytes) {
+        setError("That answer is too long. Please shorten it a little.")
+        return setPhase("form")
       }
       for (let attempt = 0; attempt < 3; attempt++) {
         const sealed = sealAnswer(sodium, payload, fromB64(publicKey))
@@ -78,6 +114,14 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
         const res = await postAnswer(target.slug, {
           epoch,
           ciphertext: toB64(sealed),
+          ...(reply
+            ? {
+                reply: {
+                  lookupHash: reply.lookupHash,
+                  ownCopy: toB64(reply.ownCopy),
+                },
+              }
+            : {}),
           ...(notify
             ? {
                 mail: {
@@ -90,6 +134,8 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
         })
         if (res.status === 201) {
           setSentAnon(anonymous)
+          setSentEmail(email.trim() !== "")
+          setReplyLink(secret ? replyUrl(location.origin, secret) : null)
           setText("")
           return setPhase("success")
         }
@@ -147,6 +193,17 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
     )
   }
 
+  async function copyLink() {
+    if (!replyLink) return
+    try {
+      await navigator.clipboard.writeText(replyLink)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      /* the field is selectable too */
+    }
+  }
+
   if (phase === "success") {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
@@ -187,6 +244,45 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
               : ""}
           </p>
         </div>
+        {replyLink ? (
+          <div
+            className="card"
+            style={{ display: "flex", flexDirection: "column", gap: 12 }}
+          >
+            <h2 className="disp" style={{ fontSize: 22 }}>
+              Your private reply link
+            </h2>
+            <div className="slug">
+              <input
+                className="mono"
+                readOnly
+                aria-label="Your private reply link"
+                value={replyLink}
+                onFocus={(e) => e.currentTarget.select()}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  background: "transparent",
+                  border: 0,
+                  color: "inherit",
+                  font: "inherit",
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ minHeight: 36, padding: "0 14px" }}
+                onClick={copyLink}
+              >
+                {copied ? "Copied" : "Copy link"}
+              </button>
+            </div>
+            <p className="muted">
+              {POLICY.replies.linkWarning}
+              {sentEmail ? ` ${POLICY.replies.linkEmailed}` : ""}
+            </p>
+          </div>
+        ) : null}
         <div
           className="card"
           style={{
@@ -238,7 +334,11 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
           <button
             type="button"
             className="theme-switch"
-            onClick={() => setPhase("form")}
+            onClick={() => {
+              setReplyLink(null)
+              setAllowReplies(false)
+              setPhase("form")
+            }}
           >
             Send another answer
           </button>
@@ -308,6 +408,23 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
           />
         </div>
       </div>
+      <label className="row check">
+        <input
+          type="checkbox"
+          checked={allowReplies}
+          onChange={(e) => setAllowReplies(e.target.checked)}
+          disabled={busy}
+        />
+        <span>Allow {who} to reply</span>
+      </label>
+      {allowReplies ? <p className="hint">{POLICY.replies.linkHint}</p> : null}
+      {email.trim() ? (
+        <Note tone="warn">
+          <b>{POLICY.replies.notAnonymousLead}</b>{" "}
+          {POLICY.replies.notAnonymousRest.replaceAll("{asker}", who)}
+          {allowReplies ? ` ${POLICY.replies.emailedNotEncrypted}` : ""}
+        </Note>
+      ) : null}
       {anonymous && !target.requireName ? (
         <Note tone="tint" icon={<PersonIcon size={20} />}>
           <b>This feedback is anonymous.</b>{" "}

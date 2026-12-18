@@ -7,6 +7,8 @@ import {
   mailto,
   pageReportBody,
   pageReportUrl,
+  replyReportBody,
+  replyReportUrl,
 } from "./report"
 
 const created = new Date("2026-12-17T14:32:07.456Z")
@@ -106,6 +108,45 @@ describe("reports (plan section 9)", () => {
     expect(body).toContain("Reason for the report:")
     expect(pageReportUrl({ to: "abuse@kaperkun.de", siteUrl: site })).toContain(
       "subject=Honne%20report%3A%20question%20page",
+    )
+  })
+})
+
+describe("reply report", () => {
+  it("names the answer and the question, and says Honne cannot read replies", () => {
+    expect(
+      replyReportBody({
+        siteUrl: site,
+        answerId: "ckx123",
+        slug: "Tk3x9_aQ2m",
+      }),
+    ).toBe(
+      [
+        "Answer ID: ckx123",
+        "Question URL: https://honne.kaperkun.de/q/Tk3x9_aQ2m",
+        "",
+        "Honne cannot read replies. If you want us to see it, paste it below.",
+        "",
+        "Reason for the report:",
+        "",
+        "Your name:",
+        "Your email:",
+        "I believe in good faith that this report is accurate and complete: (yes/no)",
+        "",
+      ].join("\n"),
+    )
+  })
+
+  it("is a mailto link with its own subject", () => {
+    const url = replyReportUrl({
+      to: "abuse@kaperkun.de",
+      siteUrl: site,
+      answerId: "ckx123",
+      slug: "Tk3x9_aQ2m",
+    })
+    expect(url.startsWith("mailto:abuse@kaperkun.de?subject=")).toBe(true)
+    expect(decodeURIComponent(url)).toContain(
+      "Honne report: reply on answer ckx123",
     )
   })
 })

@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic"
 export async function GET(request: Request) {
   try {
     const { user } = await requireSession(request.headers)
-    return json({ questions: await listQuestions(user.id) })
+    return json({ questions: await listQuestions(user.id, user.keyEpoch) })
   } catch (error) {
     return sessionErrorResponse(error)
   }
