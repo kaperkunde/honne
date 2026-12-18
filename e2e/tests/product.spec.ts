@@ -162,6 +162,7 @@ test("the whole story", async ({ browser, page }) => {
   expect(Object.keys(threadSent.mail).sort()).toEqual(["text"])
   expect(Object.keys(threadSent.reply).sort()).toEqual([
     "lookupHash",
+    "mailTag",
     "ownCopy",
   ])
   await talker.close()
@@ -244,6 +245,8 @@ test("the whole story", async ({ browser, page }) => {
   })
   expect(replyMail.Text).toContain(MAIL_REPLY)
   expect(replyMail.Text).not.toContain("#k=")
+  // The reply email names no question link: a thread must not hand out the current one.
+  expect(replyMail.Text).not.toContain("/q/")
   expect(replyMail.HTML).not.toContain("#k=")
 
   // The asker closes replies on the first thread; the guest sees it.

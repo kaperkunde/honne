@@ -3,6 +3,7 @@ CREATE TABLE `ReplyThread` (
     `answerId` VARCHAR(36) NOT NULL,
     `lookupHash` VARBINARY(32) NOT NULL,
     `ownCopy` BLOB NOT NULL,
+    `mailTag` VARBINARY(32) NOT NULL,
     `closedAt` DATETIME(0) NULL,
     `endedBySender` BOOLEAN NOT NULL DEFAULT false,
 

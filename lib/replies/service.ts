@@ -2,13 +2,18 @@ import "server-only"
 
 import { toB64 } from "@/lib/crypto/encoding"
 import { sendFollowupEmail, sendReplyEmail } from "@/lib/email"
-import { CAPS, type LimitResult } from "@/lib/limits"
+import { CAPS, limitFollowupMail, type LimitResult } from "@/lib/limits"
 import { issueMagicLink } from "@/lib/magic"
 import { prisma } from "@/lib/prisma"
 import { answerReportUrl, replyReportUrl } from "@/lib/report"
 import { getAbuseEmail, getSiteUrl } from "@/lib/site"
 
-import { hashLookup, threadState, type ThreadState } from "./rules"
+import {
+  hashLookup,
+  mailTagMatches,
+  threadState,
+  type ThreadState,
+} from "./rules"
 
 export * from "./rules"
 
@@ -20,6 +25,7 @@ const threadInclude = {
       userId: true,
       keyEpoch: true,
       createdAt: true,
+      questionId: true,
       question: { select: { text: true, slug: true, status: true } },
       user: {
         select: {
@@ -79,9 +85,9 @@ export async function openThreadView(thread: LoadedThread) {
   return {
     answerId: thread.answerId,
     sentAt: answer.createdAt.toISOString(),
+    // No slug: a thread must not hand its holder the question's current link.
     question: {
       text: answer.question.text,
-      slug: answer.question.slug,
       askerName: answer.user.name.trim(),
     },
     state: stateOf(thread),
@@ -142,7 +148,9 @@ export async function postFollowup(
     },
     select: { id: true, createdAt: true },
   })
-  if (input.mailText !== null) {
+  // Follow-ups always store; only the notification email is capped, per
+  // question and per asker, so a flood cannot become a mail flood.
+  if (input.mailText !== null && followupMailAllowed(thread)) {
     try {
       const magicUrl = await issueMagicLink(answer.userId, thread.answerId)
       await sendFollowupEmail({
@@ -171,6 +179,11 @@ export async function postFollowup(
   return { ok: true, id: row.id, createdAt: row.createdAt.toISOString() }
 }
 
+function followupMailAllowed(thread: LoadedThread): boolean {
+  const { answer } = thread
+  return limitFollowupMail(answer.questionId, answer.userId).allowed
+}
+
 /** The answerer ends the thread: closed, and the asker cannot reopen it. */
 export async function endThread(thread: LoadedThread): Promise<void> {
   await prisma.replyThread.update({
@@ -189,11 +202,12 @@ export async function ownedThread(userId: string, answerId: string) {
       answerId: true,
       closedAt: true,
       endedBySender: true,
+      mailTag: true,
       answer: {
         select: {
           keyEpoch: true,
           createdAt: true,
-          question: { select: { text: true, slug: true } },
+          question: { select: { text: true } },
         },
       },
     },
@@ -253,7 +267,7 @@ export async function askerThreadView(
 
 export type ReplyResult =
   | { ok: true; id: string; createdAt: string; mailed: boolean }
-  | { ok: false; status: 404 | 409 | 502; error: string }
+  | { ok: false; status: 400 | 404 | 409 | 502; error: string }
 
 /**
  * The asker's reply. The ciphertext is stored; when `mail` is present the text
@@ -262,17 +276,26 @@ export type ReplyResult =
  * and the text are used for that one send and then dropped.
  */
 export async function postReply(
-  user: { id: string; keyEpoch: number; name: string },
+  user: { id: string; keyEpoch: number; name: string; emailVerified: boolean },
   answerId: string,
   input: {
     ciphertext: Uint8Array
-    mail: { to: string; text: string } | null
+    mail: { to: string; text: string; mailKey: unknown } | null
     /** Checked just before an email goes out: the emailed-reply limits for this account and thread. */
     mailLimit: () => LimitResult
   },
 ): Promise<ReplyResult | { ok: false; status: 429; limit: LimitResult }> {
+  // A reply speaks as the asker and can send mail: not before the address is confirmed.
+  if (!user.emailVerified)
+    return { ok: false, status: 409, error: "unverified" }
   const thread = await ownedThread(user.id, answerId)
   if (!thread) return { ok: false, status: 404, error: "not_found" }
+  // Mail goes only to the address the answerer typed, as the tag proves.
+  if (
+    input.mail &&
+    !mailTagMatches(thread.mailTag, input.mail.mailKey, input.mail.to)
+  )
+    return { ok: false, status: 400, error: "bad_request" }
   if (thread.answer.keyEpoch !== user.keyEpoch)
     return { ok: false, status: 409, error: "unreadable" }
   if (thread.closedAt) return { ok: false, status: 409, error: "closed" }
@@ -298,14 +321,12 @@ export async function postReply(
         to: input.mail.to,
         askerName: user.name,
         question: thread.answer.question.text.replace(/\*/g, ""),
-        slug: thread.answer.question.slug,
         answerId,
         text: input.mail.text,
         reportUrl: replyReportUrl({
           to: getAbuseEmail(),
           siteUrl: getSiteUrl(),
           answerId,
-          slug: thread.answer.question.slug,
         }),
       })
     } catch {

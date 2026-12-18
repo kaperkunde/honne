@@ -12,6 +12,7 @@ import {
 import { matchesFilter } from "@/lib/client/word-filter"
 import {
   THREAD_DIR,
+  deriveMailKey,
   fromB64,
   loadSodium,
   sealThreadMessage,
@@ -141,7 +142,16 @@ export function AskerThread({
       const res = await postJson(`/api/answers/${answerId}/replies`, {
         ciphertext: toB64(ciphertext),
         // The readable copy travels only when the answerer left an address.
-        ...(email ? { mail: { to: email, text: body } } : {}),
+        ...(email
+          ? {
+              mail: {
+                to: email,
+                text: body,
+                // Proves the address is the one the answerer typed; sent only with mail.
+                m: toB64(deriveMailKey(sodium, fromB64(replyKey))),
+              },
+            }
+          : {}),
       })
       if (res.status === 201) {
         setText("")

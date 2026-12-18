@@ -1,4 +1,4 @@
-import { defineFunnel } from "@kaperkunde/stats"
+import { defineFunnel, isBot } from "@kaperkunde/stats"
 import { createStats, type Stats } from "@kaperkunde/stats/server"
 
 /**
@@ -86,21 +86,28 @@ const KEPT_HEADERS = [
  * The few request headers an answerer's visit may be judged on. The address
  * (and with it any country), the referrer and every other header are dropped.
  */
-export function anonHeaders(source: Headers): Headers {
+export function anonHeaders(source: Headers, coarse = false): Headers {
   const out = new Headers()
   for (const name of KEPT_HEADERS) {
     const value = source.get(name)
     if (value) out.set(name, value)
   }
+  // Coarse: robots are still left out, but no device, browser or system is
+  // kept, so a record cannot be matched to a message by its browser.
+  const agent = out.get("user-agent")
+  if (coarse && agent && !isBot(agent)) out.set("user-agent", COARSE_AGENT)
   return out
 }
+
+/** A stand-in that passes the robot check and tells nothing about the visitor. */
+const COARSE_AGENT = "Mozilla/5.0"
 
 /** A page view of an answerer's page: template only, no visitor. */
 export async function recordAnswererPageView(
   headers: Headers,
   path: "/q/[slug]" | "/r",
 ): Promise<void> {
-  await getAnonStats().pageview(anonHeaders(headers), {
+  await getAnonStats().pageview(anonHeaders(headers, path === "/r"), {
     path,
     referrer: "",
     entry: true,
@@ -114,7 +121,7 @@ export async function recordQuestionPageView(headers: Headers): Promise<void> {
 
 /** An answerer made a private reply link: a count, nothing attached. */
 export async function recordReplyLinkMade(headers: Headers): Promise<void> {
-  await getAnonStats().event(anonHeaders(headers), "reply_link_made", {
+  await getAnonStats().event(anonHeaders(headers, true), "reply_link_made", {
     path: "/q/[slug]",
     referrer: "",
   })
@@ -122,7 +129,7 @@ export async function recordReplyLinkMade(headers: Headers): Promise<void> {
 
 /** An answerer posted a follow-up in a thread: a count, nothing attached. */
 export async function recordFollowupSent(headers: Headers): Promise<void> {
-  await getAnonStats().event(anonHeaders(headers), "followup_sent", {
+  await getAnonStats().event(anonHeaders(headers, true), "followup_sent", {
     path: "/r",
     referrer: "",
   })

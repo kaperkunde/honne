@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, timingSafeEqual } from "node:crypto"
 
 import { fromB64 } from "@/lib/crypto/encoding"
 import { THREAD_OVERHEAD, THREAD_WIRE_VERSION } from "@/lib/crypto/thread"
@@ -33,6 +33,8 @@ export function parseThreadCiphertext(value: unknown): Uint8Array | null {
   }
   if (bytes.length < THREAD_OVERHEAD + PAD_BLOCK || bytes.length > max)
     return null
+  // Always whole padding blocks: a client that does not pad is not ours.
+  if ((bytes.length - THREAD_OVERHEAD) % PAD_BLOCK !== 0) return null
   if (bytes[0] !== THREAD_WIRE_VERSION) return null
   return bytes
 }
@@ -44,6 +46,21 @@ export function parseMailText(value: unknown): string | null {
     value.length <= CAPS.answerText
     ? value
     : null
+}
+
+/** True when `to` is the address the thread's mail tag was made for. Constant time. */
+export function mailTagMatches(
+  tag: Uint8Array,
+  mailKey: unknown,
+  to: string,
+): boolean {
+  if (typeof mailKey !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(mailKey))
+    return false
+  const expected = createHash("sha256")
+    .update(Buffer.from(mailKey, "base64url"))
+    .update(to.trim().toLowerCase())
+    .digest()
+  return timingSafeEqual(expected, Buffer.from(tag))
 }
 
 export type ThreadState = "open" | "closed" | "ended" | "paused" | "unreadable"

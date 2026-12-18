@@ -37,7 +37,6 @@ export const POLICY = {
   replyReport: {
     subject: (answerId: string) => `Honne report: reply on answer ${answerId}`,
     idLabel: "Answer ID",
-    urlLabel: "Question URL",
     outro:
       "Honne cannot read replies. If you want us to see it, paste it below.",
   },
@@ -93,9 +92,9 @@ export const POLICY = {
     emailedNotEncrypted:
       "Replies will also be emailed to you. An emailed reply is not end-to-end encrypted.",
     linkHint:
-      "After you send, you get a private reply link. To stay anonymous, use that link to check back now and then for replies. If you lose the link, the thread cannot be recovered.",
+      "After you send, you get a private reply link. To stay anonymous, use that link to check back now and then for replies. If you lose the link, the thread cannot be recovered. Once you open it, your browser's history keeps it too: on a shared or work device, use a private window.",
     linkWarning:
-      "To stay anonymous, use this link to check back periodically for replies. If the link is lost, the thread can't be recovered. Anyone who has this link can read the thread and reply as you, so keep it somewhere private. Honne does not keep it.",
+      "To stay anonymous, use this link to check back periodically for replies. If the link is lost, the thread can't be recovered. Anyone who has this link can read the thread and reply as you, so keep it somewhere private. Honne does not keep it, but your browser's history will once you open it: on a shared or work device, use a private window.",
     linkEmailed: "Replies will also be emailed to you.",
     askerEmailedCopy:
       "Your reply is stored encrypted. It is also emailed to {email}: that copy is not end-to-end encrypted. It passes through our server and mail server in readable form while it is delivered, and stays in their mailbox.",
@@ -108,7 +107,7 @@ export const POLICY = {
     mailtoHint:
       "Reply by email opens your own mail app: that message goes outside Honne.",
     pageLinkOnly:
-      "This page works only with your private link. Honne does not keep the link and cannot restore it.",
+      "This page works only with your private link. Honne does not keep the link and cannot restore it. Your browser's history keeps it once it is opened: on a shared or work device, use a private window.",
     endThread:
       "Nothing more can be posted here, and no more replies will be emailed to you. This cannot be undone.",
   },

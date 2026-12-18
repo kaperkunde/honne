@@ -135,7 +135,7 @@ export async function sendAnswerEmail(input: {
 }
 
 const REPLY_FOOTNOTE =
-  "To write back, open the private reply link you were given when you sent your answer. Honne does not have that link and cannot send it to you. Do not reply to this email: it will not reach them. If you lost the link, you can send a new answer on the question page."
+  "To write back, open the private reply link you were given when you sent your answer. Honne does not have that link and cannot send it to you. Do not reply to this email: it will not reach them. If you lost the link, you can send a new answer through the question's page, if it is still open."
 
 function shorten(question: string): string {
   return question.length > 80 ? `${question.slice(0, 79)}…` : question
@@ -151,12 +151,10 @@ export async function sendReplyEmail(input: {
   to: string
   askerName: string
   question: string
-  slug: string
   answerId: string
   text: string
   reportUrl: string
 }) {
-  const site = getSiteUrl()
   const name = input.askerName.trim()
   await mailer.send({
     to: input.to,
@@ -167,10 +165,7 @@ export async function sendReplyEmail(input: {
     paragraphs: ["The question", [{ strong: input.question }], "Their reply"],
     quote: input.text.trim().split(/\r?\n/),
     footnote: REPLY_FOOTNOTE,
-    links: [
-      { label: "Report this reply", url: input.reportUrl },
-      { label: "The question page", url: `${site}/q/${input.slug}` },
-    ],
+    links: [{ label: "Report this reply", url: input.reportUrl }],
     reason: `You are getting this because this address was typed in with an answer to a question on Honne, with replies allowed. If that was not you, you can ignore this email or tell us at ${getAbuseEmail()}. This email is the readable copy of the reply; in Honne it stays encrypted, and we cannot read it.`,
   })
 }

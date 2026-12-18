@@ -118,12 +118,10 @@ describe("reply report", () => {
       replyReportBody({
         siteUrl: site,
         answerId: "ckx123",
-        slug: "Tk3x9_aQ2m",
       }),
     ).toBe(
       [
         "Answer ID: ckx123",
-        "Question URL: https://honne.kaperkun.de/q/Tk3x9_aQ2m",
         "",
         "Honne cannot read replies. If you want us to see it, paste it below.",
         "",
@@ -142,12 +140,13 @@ describe("reply report", () => {
       to: "abuse@kaperkun.de",
       siteUrl: site,
       answerId: "ckx123",
-      slug: "Tk3x9_aQ2m",
     })
     expect(url.startsWith("mailto:abuse@kaperkun.de?subject=")).toBe(true)
     expect(decodeURIComponent(url)).toContain(
       "Honne report: reply on answer ckx123",
     )
+    // No question link: a thread must not hand out the current one.
+    expect(decodeURIComponent(url)).not.toContain("/q/")
   })
 })
 

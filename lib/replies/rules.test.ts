@@ -4,7 +4,10 @@ import { beforeAll, describe, expect, it } from "vitest"
 
 import {
   THREAD_DIR,
+  deriveMailKey,
   deriveThread,
+  dummyMailTag,
+  mailTag,
   loadSodium,
   newReplySecret,
   sealThreadMessage,
@@ -15,6 +18,7 @@ import { CAPS } from "@/lib/limits"
 
 import {
   hashLookup,
+  mailTagMatches,
   parseMailText,
   parseThreadCiphertext,
   threadState,
@@ -55,8 +59,30 @@ describe("parseThreadCiphertext", () => {
     const max = new Uint8Array(CAPS.threadCipherBytes)
     max[0] = 0x02
     expect(parseThreadCiphertext(toB64(max))).not.toBeNull()
+    // Not a whole number of padding blocks.
+    const ragged = new Uint8Array(41 + 512 + 7)
+    ragged[0] = 0x02
+    expect(parseThreadCiphertext(toB64(ragged))).toBeNull()
     expect(parseThreadCiphertext("not base64!")).toBeNull()
     expect(parseThreadCiphertext(5)).toBeNull()
+  })
+})
+
+describe("mailTagMatches", () => {
+  it("accepts the tagged address in any case and nothing else", () => {
+    const { key } = deriveThread(sodium, newReplySecret(sodium))
+    const m = deriveMailKey(sodium, key)
+    const tag = mailTag(sodium, m, "maya@example.com")
+    expect(mailTagMatches(tag, toB64(m), "MAYA@example.com ")).toBe(true)
+    expect(mailTagMatches(tag, toB64(m), "victim@example.com")).toBe(false)
+    expect(
+      mailTagMatches(tag, toB64(new Uint8Array(32)), "maya@example.com"),
+    ).toBe(false)
+    expect(mailTagMatches(tag, "short", "maya@example.com")).toBe(false)
+    expect(mailTagMatches(tag, undefined, "maya@example.com")).toBe(false)
+    expect(
+      mailTagMatches(dummyMailTag(sodium), toB64(m), "maya@example.com"),
+    ).toBe(false)
   })
 })
 

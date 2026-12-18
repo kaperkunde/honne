@@ -82,6 +82,8 @@ describe("answerers' page view", () => {
     expect(event.referrerHost).toBeUndefined()
     expect(event.attrs).toBeUndefined()
     expect(JSON.stringify(event)).not.toContain("203.0.113.9")
+    // No device, browser or system for /r: a record cannot be matched to a message by it.
+    expect(JSON.stringify(event)).not.toMatch(/Chrome|Linux/i)
   })
 
   it("counts reply links and follow-ups as bare events on the anonymous instance", async () => {
@@ -98,6 +100,7 @@ describe("answerers' page view", () => {
       expect(e.attrs).toBeUndefined()
       expect(e.visitor).toBeFalsy()
       expect(e.country).toBeUndefined()
+      expect(JSON.stringify(e)).not.toMatch(/Chrome|Linux/i)
     }
   })
 

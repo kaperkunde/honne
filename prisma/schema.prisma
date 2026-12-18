@@ -198,6 +198,9 @@ model ReplyThread {
   lookupHash    Bytes          @unique @db.VarBinary(32)
   /// The answerer's own copy of their answer, encrypted with the thread key.
   ownCopy       Bytes          @db.Blob
+  /// Binds emailed replies to the address the answerer typed: SHA-256 over a key only the two
+  /// parties hold and the address. Always filled (random when there is no address), so it says nothing.
+  mailTag       Bytes          @db.VarBinary(32)
   closedAt      DateTime?      @db.DateTime(0)
   /// The answerer ended the thread: the asker cannot reopen it.
   endedBySender Boolean        @default(false)
@@ -206,7 +209,8 @@ model ReplyThread {
 }
 
 model ReplyMessage {
-  id         String      @id @default(cuid()) @db.VarChar(36)
+  /// Random, so the id says nothing about when the message was written.
+  id         String      @id @default(uuid(4)) @db.VarChar(36)
   answerId   String      @db.VarChar(36)
   fromAsker  Boolean
   /// 0x02 + nonce + XChaCha20-Poly1305 under the thread key. The server cannot open it.

@@ -33,7 +33,7 @@ type ThreadState = "open" | "closed" | "ended" | "paused" | "unreadable"
 type View = {
   answerId: string
   sentAt: string
-  question: { text: string; slug: string; askerName: string }
+  question: { text: string; askerName: string }
   state: ThreadState
   notify: boolean
   ownCopy: string
@@ -184,7 +184,17 @@ export function ThreadView({
           return setBusy(false)
         }
         if (res.status === 409 && res.data.error === "stale") {
-          notify = res.data.notify === true
+          const now = res.data.notify === true
+          if (now && !notify) {
+            // Notifications were just turned on: show the note about the emailed copy
+            // before anything readable leaves this browser.
+            await load()
+            setError(
+              "The email setting for this question has just changed, so your reply would also be emailed. Read the note under the box, then press Send again.",
+            )
+            return setBusy(false)
+          }
+          notify = now
           continue
         }
         if (res.status === 409) {
@@ -237,7 +247,6 @@ export function ThreadView({
         to: abuseEmail,
         siteUrl,
         answerId: loaded.view.answerId,
-        slug: loaded.view.question.slug,
       })
     : null
 
@@ -478,6 +487,6 @@ function StateNote({ state, asker }: { state: ThreadState; asker: string }) {
         ? "You ended this thread."
         : state === "paused"
           ? "This question is paused, so replies are not being taken right now."
-          : `${asker} reset their password and can no longer read this thread. You can still read it here.`
+          : `${asker} can no longer read this thread. You can still read it here.`
   return <Note tone="tint">{text}</Note>
 }

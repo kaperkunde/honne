@@ -68,6 +68,7 @@ describe("schema", () => {
     expect(replies).toMatch(
       /UNIQUE INDEX `ReplyThread_lookupHash_key`\(`lookupHash`\)/,
     )
+    expect(replies).toContain("`mailTag` VARBINARY(32) NOT NULL")
     expect(replies).toMatch(/INDEX `ReplyMessage_answerId_createdAt_idx`/)
     // Only the two new tables are touched: no ALTER of an existing table's columns,
     // and the only ALTERs are the two foreign keys on the new tables.

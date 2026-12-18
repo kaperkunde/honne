@@ -7,8 +7,11 @@ import { CheckIcon, PersonIcon } from "@/components/icons"
 import { Note } from "@/components/note"
 import {
   THREAD_DIR,
+  deriveMailKey,
   deriveThread,
+  dummyMailTag,
   fromB64,
+  mailTag,
   loadSodium,
   newReplySecret,
   replyUrl,
@@ -88,8 +91,10 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
         ...(email.trim() ? { email: email.trim() } : {}),
         ...(thread ? { reply: { k: toB64(thread.key) } } : {}),
       }
-      // What the server keeps for the thread: the hash of the lookup token and
-      // the answerer's own copy, which only the link can open.
+      // What the server keeps for the thread: the hash of the lookup token, the
+      // answerer's own copy (only the link opens it) and a tag that ties emailed
+      // replies to this address. With no address the tag is random, so its
+      // presence says nothing.
       const reply = thread
         ? {
             lookupHash: toB64(thread.lookupHash),
@@ -99,6 +104,9 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
               THREAD_DIR.ownCopy,
               text,
             ),
+            mailTag: email.trim()
+              ? mailTag(sodium, deriveMailKey(sodium, thread.key), email.trim())
+              : dummyMailTag(sodium),
           }
         : null
       if (reply && reply.ownCopy.length > CAPS.threadCipherBytes) {
@@ -119,6 +127,7 @@ export function AnswerForm({ target }: { target: AnswerTarget }) {
                 reply: {
                   lookupHash: reply.lookupHash,
                   ownCopy: toB64(reply.ownCopy),
+                  mailTag: toB64(reply.mailTag),
                 },
               }
             : {}),

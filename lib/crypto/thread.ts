@@ -21,6 +21,7 @@ export type ThreadDir = (typeof THREAD_DIR)[keyof typeof THREAD_DIR]
 // crypto_kdf contexts are exactly 8 bytes.
 const CTX_LOOKUP = "hnnerlkp"
 const CTX_KEY = "hnnerkey"
+const CTX_MAIL = "hnnemail"
 
 /** The link secret: 32 random bytes that only ever sit in the reply link's fragment. */
 export function newReplySecret(sodium: Sodium): Uint8Array {
@@ -63,6 +64,32 @@ export function secretFromHash(hash: string): Uint8Array | null {
   } catch {
     return null
   }
+}
+
+/**
+ * Binds an emailed reply to the address the answerer typed. `mailKey` comes
+ * from the thread key, so only the two parties can make it; the server keeps
+ * only `mailTag(...)`, which it cannot test against a guessed address without
+ * the key. The asker hands the key over together with the address at the one
+ * moment it sends mail.
+ */
+export function deriveMailKey(sodium: Sodium, key: Uint8Array): Uint8Array {
+  return sodium.crypto_kdf_derive_from_key(32, 3, CTX_MAIL, key)
+}
+
+export function mailTag(
+  sodium: Sodium,
+  mailKey: Uint8Array,
+  email: string,
+): Uint8Array {
+  return sodium.crypto_hash_sha256(
+    concat(mailKey, utf8(email.trim().toLowerCase())),
+  )
+}
+
+/** What is stored when the answerer left no address: looks the same, matches nothing. */
+export function dummyMailTag(sodium: Sodium): Uint8Array {
+  return sodium.randombytes_buf(32)
 }
 
 function aad(dir: ThreadDir): Uint8Array {

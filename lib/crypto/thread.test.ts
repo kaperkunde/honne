@@ -5,7 +5,10 @@ import {
   THREAD_DIR,
   THREAD_OVERHEAD,
   THREAD_WIRE_VERSION,
+  deriveMailKey,
   deriveThread,
+  dummyMailTag,
+  mailTag,
   loadSodium,
   newReplySecret,
   openThreadMessage,
@@ -111,5 +114,29 @@ describe("thread messages", () => {
     const one = sealThreadMessage(sodium, k, THREAD_DIR.asker, "same")
     const two = sealThreadMessage(sodium, k, THREAD_DIR.asker, "same")
     expect(toB64(one)).not.toBe(toB64(two))
+  })
+})
+
+describe("mail tag", () => {
+  it("matches only the address it was made for, ignoring case and spaces", () => {
+    const { key } = deriveThread(sodium, newReplySecret(sodium))
+    const m = deriveMailKey(sodium, key)
+    expect(m).toHaveLength(32)
+    expect(sodium.to_hex(m)).not.toBe(sodium.to_hex(key))
+    const tag = mailTag(sodium, m, "Maya@Example.com")
+    expect(sodium.to_hex(mailTag(sodium, m, " maya@example.com "))).toBe(
+      sodium.to_hex(tag),
+    )
+    expect(sodium.to_hex(mailTag(sodium, m, "victim@example.com"))).not.toBe(
+      sodium.to_hex(tag),
+    )
+    const other = deriveMailKey(
+      sodium,
+      deriveThread(sodium, newReplySecret(sodium)).key,
+    )
+    expect(sodium.to_hex(mailTag(sodium, other, "maya@example.com"))).not.toBe(
+      sodium.to_hex(tag),
+    )
+    expect(dummyMailTag(sodium)).toHaveLength(32)
   })
 })

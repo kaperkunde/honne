@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   THREAD_DIR,
   deriveThread,
+  dummyMailTag,
   loadSodium,
   newReplySecret,
   sealAnswer,
@@ -350,7 +351,11 @@ describe("POST /api/q/[slug]/answers", () => {
       epoch: 1,
       ciphertext: sealed,
       mail: { text },
-      reply: { lookupHash: toB64(t.lookupHash), ownCopy: toB64(ownCopy) },
+      reply: {
+        lookupHash: toB64(t.lookupHash),
+        ownCopy: toB64(ownCopy),
+        mailTag: toB64(dummyMailTag(sodium)),
+      },
     }
     const res = await post(slug, body)
     expect(res.status).toBe(201)
@@ -391,13 +396,20 @@ describe("POST /api/q/[slug]/answers", () => {
     const good = sealThreadMessage(sodium, t.key, THREAD_DIR.ownCopy, "mine")
     const { sealed } = await ciphertext()
     const lookupHash = toB64(t.lookupHash)
+    const mailTag = toB64(dummyMailTag(sodium))
     const bad = [
-      { lookupHash, ownCopy: "AAAA" },
-      { lookupHash: "short", ownCopy: toB64(good) },
-      { lookupHash: toB64(new Uint8Array(33)), ownCopy: toB64(good) },
-      { lookupHash, ownCopy: toB64(Uint8Array.of(1, ...good.slice(1))) },
-      { lookupHash, ownCopy: toB64(good.slice(0, 200)) },
-      { lookupHash },
+      { lookupHash, ownCopy: "AAAA", mailTag },
+      { lookupHash: "short", ownCopy: toB64(good), mailTag },
+      { lookupHash: toB64(new Uint8Array(33)), ownCopy: toB64(good), mailTag },
+      {
+        lookupHash,
+        ownCopy: toB64(Uint8Array.of(1, ...good.slice(1))),
+        mailTag,
+      },
+      { lookupHash, ownCopy: toB64(good.slice(0, 200)), mailTag },
+      { lookupHash, ownCopy: toB64(good) },
+      { lookupHash, ownCopy: toB64(good), mailTag: "short" },
+      { lookupHash, ownCopy: toB64(good), mailTag: toB64(new Uint8Array(33)) },
       "x",
       [],
     ]
@@ -418,7 +430,7 @@ describe("POST /api/q/[slug]/answers", () => {
       {
         epoch: 1,
         ciphertext: sealed,
-        reply: { lookupHash, ownCopy: toB64(good) },
+        reply: { lookupHash, ownCopy: toB64(good), mailTag },
       },
       "192.0.2.99",
     )
@@ -437,7 +449,11 @@ describe("POST /api/q/[slug]/answers", () => {
       epoch: 1,
       ciphertext: sealed,
       mail: { text },
-      reply: { lookupHash: toB64(t.lookupHash), ownCopy: toB64(own) },
+      reply: {
+        lookupHash: toB64(t.lookupHash),
+        ownCopy: toB64(own),
+        mailTag: toB64(dummyMailTag(sodium)),
+      },
     })
     expect(res.status).toBe(502)
     expect(db.answers).toHaveLength(0)

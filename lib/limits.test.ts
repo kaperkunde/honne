@@ -8,6 +8,7 @@ import {
   limitAnswer,
   limitAuth,
   limitFollowup,
+  limitFollowupMail,
   limitReply,
   limitReplyMail,
   limitThreadOpen,
@@ -97,6 +98,18 @@ describe("rate limits", () => {
     expect(limitReplyMail(u2, `a-${Math.random()}`).allowed).toBe(true)
   })
 
+  it("caps follow-up notification emails per question and per asker", () => {
+    const q = `q-${Math.random()}`
+    const u = `u-${Math.random()}`
+    const out = Array.from({ length: 61 }, () => limitFollowupMail(q, u))
+    expect(out.slice(0, 60).every((r) => r.allowed)).toBe(true)
+    expect(out[60].allowed).toBe(false)
+    // Another question of the same asker shares the per-asker budget only.
+    expect(
+      limitFollowupMail(`q-${Math.random()}`, `u-${Math.random()}`).allowed,
+    ).toBe(true)
+  })
+
   it("has the thread constants", () => {
     expect(RULES.threadOpenPerIp).toEqual({ max: 30, windowMs: 60_000 })
     expect(RULES.followupPerIp).toEqual({ max: 5, windowMs: 600_000 })
@@ -104,6 +117,11 @@ describe("rate limits", () => {
     expect(RULES.replyPerUser).toEqual({ max: 30, windowMs: 600_000 })
     expect(RULES.replyMailPerUser).toEqual({ max: 20, windowMs: 3_600_000 })
     expect(RULES.replyMailPerThread).toEqual({ max: 5, windowMs: 3_600_000 })
+    expect(RULES.followupMailPerQuestion).toEqual({
+      max: 60,
+      windowMs: 3_600_000,
+    })
+    expect(RULES.followupMailPerUser).toEqual({ max: 60, windowMs: 3_600_000 })
     expect(CAPS.threadMessages).toBe(100)
     expect(CAPS.threadCipherBytes).toBe(CAPS.ciphertextBytes + 41)
   })

@@ -9,7 +9,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import {
   THREAD_DIR,
+  deriveMailKey,
   deriveThread,
+  dummyMailTag,
+  mailTag,
   loadSodium,
   newReplySecret,
   openThreadMessage,
@@ -25,6 +28,14 @@ const mail = vi.hoisted(() => ({
   answer: vi.fn(),
   followup: vi.fn(),
   reply: vi.fn(),
+}))
+const cap = vi.hoisted(() => ({ followupMailAllowed: true }))
+vi.mock("@/lib/limits", async (orig) => ({
+  ...(await orig<typeof import("@/lib/limits")>()),
+  limitFollowupMail: () => ({
+    allowed: cap.followupMailAllowed,
+    retryAfterMs: 1000,
+  }),
 }))
 vi.mock("@/lib/email", () => ({
   sendAnswerEmail: mail.answer,
@@ -67,7 +78,7 @@ const call = <T extends (r: Request, c?: never) => Promise<Response>>(
   )
 
 /** An answer with a thread, made through the real route. Returns what the answerer's browser holds. */
-async function makeThread(notify = true) {
+async function makeThread(notify = true, address?: string) {
   await prisma.user.update({
     where: { id: userId },
     data: { notifyByEmail: notify },
@@ -94,6 +105,11 @@ async function makeThread(notify = true) {
           ownCopy: toB64(
             sealThreadMessage(sodium, t.key, THREAD_DIR.ownCopy, text),
           ),
+          mailTag: toB64(
+            address
+              ? mailTag(sodium, deriveMailKey(sodium, t.key), address)
+              : dummyMailTag(sodium),
+          ),
         },
       }),
     }),
@@ -105,6 +121,11 @@ async function makeThread(notify = true) {
   })
   return { t, text, answerId: thread!.answerId, lookup: toB64(t.lookup) }
 }
+
+const asker = { id: userId, keyEpoch: 2, name: "Kevin", emailVerified: true }
+const mk = (t: ReturnType<typeof deriveThread>) =>
+  toB64(deriveMailKey(sodium, t.key))
+const allow = () => ({ allowed: true, retryAfterMs: 0 })
 
 const follow = (
   t: ReturnType<typeof deriveThread>,
@@ -174,6 +195,7 @@ describe.skipIf(!url)("reply threads against a real database", () => {
       "closedAt",
       "endedBySender",
       "lookupHash",
+      "mailTag",
       "ownCopy",
     ])
     expect(await columns("ReplyMessage")).toEqual([
@@ -218,7 +240,7 @@ describe.skipIf(!url)("reply threads against a real database", () => {
       answerId,
       state: "open",
       notify: true,
-      question: { slug, askerName: "Kevin" },
+      question: { askerName: "Kevin" },
       messages: [],
     })
     expect(
@@ -379,16 +401,12 @@ describe.skipIf(!url)("reply threads against a real database", () => {
   it("stores the asker's reply, counts unread follow-ups, and marks them read", async () => {
     mail.answer.mockResolvedValue(undefined)
     mail.reply.mockReset().mockResolvedValue(undefined)
-    const { t, lookup, answerId } = await makeThread(false)
-    const reply = await service.postReply(
-      { id: userId, keyEpoch: 2, name: "Kevin" },
-      answerId,
-      {
-        ciphertext: sealThreadMessage(sodium, t.key, THREAD_DIR.asker, "hello"),
-        mail: { to: "maya@example.com", text: "hello" },
-        mailLimit: () => ({ allowed: true, retryAfterMs: 0 }),
-      },
-    )
+    const { t, lookup, answerId } = await makeThread(false, "maya@example.com")
+    const reply = await service.postReply(asker, answerId, {
+      ciphertext: sealThreadMessage(sodium, t.key, THREAD_DIR.asker, "hello"),
+      mail: { to: "Maya@example.com", text: "hello", mailKey: mk(t) },
+      mailLimit: () => ({ allowed: true, retryAfterMs: 0 }),
+    })
     expect(reply).toMatchObject({ ok: true, mailed: true })
     expect(mail.reply).toHaveBeenCalledOnce()
     expect(JSON.stringify(mail.reply.mock.calls[0][0])).not.toContain("#k=")
@@ -409,19 +427,107 @@ describe.skipIf(!url)("reply threads against a real database", () => {
     ).toBeNull()
   })
 
+  it("emails a reply only to the address the answerer typed", async () => {
+    mail.answer.mockResolvedValue(undefined)
+    mail.reply.mockReset().mockResolvedValue(undefined)
+    const withMail = await makeThread(false, "maya@example.com")
+    const send = (t: ReturnType<typeof deriveThread>, id: string, to: string) =>
+      service.postReply(asker, id, {
+        ciphertext: sealThreadMessage(sodium, t.key, THREAD_DIR.asker, "hi"),
+        mail: { to, text: "hi", mailKey: mk(t) },
+        mailLimit: allow,
+      })
+    expect(
+      await send(withMail.t, withMail.answerId, "victim@example.com"),
+    ).toMatchObject({ ok: false, status: 400 })
+    // A thread whose answerer left no address has a random tag: no address matches.
+    const none = await makeThread(false)
+    expect(await send(none.t, none.answerId, "maya@example.com")).toMatchObject(
+      {
+        ok: false,
+        status: 400,
+      },
+    )
+    expect(mail.reply).not.toHaveBeenCalled()
+    expect(
+      await prisma.replyMessage.count({
+        where: { answerId: { in: [withMail.answerId, none.answerId] } },
+      }),
+    ).toBe(0)
+    // Without the key, even the right address is refused.
+    expect(
+      await service.postReply(asker, withMail.answerId, {
+        ciphertext: sealThreadMessage(
+          sodium,
+          withMail.t.key,
+          THREAD_DIR.asker,
+          "hi",
+        ),
+        mail: { to: "maya@example.com", text: "hi", mailKey: undefined },
+        mailLimit: allow,
+      }),
+    ).toMatchObject({ ok: false, status: 400 })
+  })
+
+  it("refuses a reply while the asker's email is not verified", async () => {
+    mail.answer.mockResolvedValue(undefined)
+    const { t, answerId } = await makeThread(false)
+    const result = await service.postReply(
+      { ...asker, emailVerified: false },
+      answerId,
+      {
+        ciphertext: sealThreadMessage(sodium, t.key, THREAD_DIR.asker, "hi"),
+        mail: null,
+        mailLimit: allow,
+      },
+    )
+    expect(result).toMatchObject({
+      ok: false,
+      status: 409,
+      error: "unverified",
+    })
+  })
+
+  it("stores a follow-up but sends no email once the notification budget is used", async () => {
+    mail.answer.mockResolvedValue(undefined)
+    mail.followup.mockReset().mockResolvedValue(undefined)
+    const { t, lookup, answerId } = await makeThread(true)
+    cap.followupMailAllowed = false
+    try {
+      const res = await call(messagesPost, "/api/r/messages", {
+        ...follow(t, lookup),
+        mail: { text: "more" },
+      })
+      expect(res.status).toBe(201)
+    } finally {
+      cap.followupMailAllowed = true
+    }
+    expect(mail.followup).not.toHaveBeenCalled()
+    expect(await prisma.replyMessage.count({ where: { answerId } })).toBe(1)
+  })
+
+  it("ids of messages carry no timestamp, and the open view carries no question link", async () => {
+    mail.answer.mockResolvedValue(undefined)
+    const { t, lookup, answerId } = await makeThread(false)
+    await call(messagesPost, "/api/r/messages", follow(t, lookup))
+    const [row] = await prisma.replyMessage.findMany({ where: { answerId } })
+    expect(row.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    )
+    const view = await (await call(openPost, "/api/r/open", { lookup })).json()
+    expect(view.question).not.toHaveProperty("slug")
+    expect(JSON.stringify(view)).not.toContain(slug)
+  })
+
   it("deletes the asker's reply when the email is refused", async () => {
     mail.answer.mockResolvedValue(undefined)
     mail.reply.mockReset().mockRejectedValue(new Error("550"))
-    const { t, answerId } = await makeThread(false)
-    const result = await service.postReply(
-      { id: userId, keyEpoch: 2, name: "Kevin" },
-      answerId,
-      {
-        ciphertext: sealThreadMessage(sodium, t.key, THREAD_DIR.asker, "hello"),
-        mail: { to: "maya@example.com", text: "hello" },
-        mailLimit: () => ({ allowed: true, retryAfterMs: 0 }),
-      },
-    )
+    const { t, answerId } = await makeThread(false, "maya@example.com")
+    const result = await service.postReply(asker, answerId, {
+      ciphertext: sealThreadMessage(sodium, t.key, THREAD_DIR.asker, "hello"),
+      mail: { to: "maya@example.com", text: "hello", mailKey: mk(t) },
+      mailLimit: () => ({ allowed: true, retryAfterMs: 0 }),
+    })
     expect(result).toMatchObject({ ok: false, status: 502 })
     expect(await prisma.replyMessage.count({ where: { answerId } })).toBe(0)
   })

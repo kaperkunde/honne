@@ -46,6 +46,9 @@ export const RULES = {
   threadOpenPerIp: { max: 30, windowMs: MINUTE },
   followupPerIp: { max: 5, windowMs: 10 * MINUTE },
   followupPerThread: { max: 20, windowMs: HOUR },
+  /** Follow-up notification emails, shared by every thread of one question and by one asker. */
+  followupMailPerQuestion: { max: 60, windowMs: HOUR },
+  followupMailPerUser: { max: 60, windowMs: HOUR },
   replyPerUser: { max: 30, windowMs: 10 * MINUTE },
   replyMailPerUser: { max: 20, windowMs: HOUR },
   replyMailPerThread: { max: 5, windowMs: HOUR },
@@ -122,6 +125,20 @@ export function limitFollowup(answerId: string, headers: Headers): LimitResult {
     `${answerId}:${ipHash(headers)}`,
     RULES.followupPerIp,
   )
+}
+
+/** Notification emails for follow-ups: 60/hour per question and per asker. Past that they still store, with no email. */
+export function limitFollowupMail(
+  questionId: string,
+  userId: string,
+): LimitResult {
+  const perQuestion = hit(
+    "followupmail-question",
+    questionId,
+    RULES.followupMailPerQuestion,
+  )
+  if (!perQuestion.allowed) return perQuestion
+  return hit("followupmail-user", userId, RULES.followupMailPerUser)
 }
 
 /** The asker's replies: 30 per 10 min per account. */

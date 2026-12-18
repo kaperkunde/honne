@@ -48,11 +48,11 @@ export async function POST(request: Request, ctx: Ctx) {
     if (!body) return badRequest()
     const ciphertext = parseThreadCiphertext(body.ciphertext)
     if (!ciphertext) return badRequest()
-    let mail: { to: string; text: string } | null = null
+    let mail: { to: string; text: string; mailKey: unknown } | null = null
     if (body.mail !== undefined && body.mail !== null) {
       const m = body.mail
       if (typeof m !== "object" || Array.isArray(m)) return badRequest()
-      const { to, text } = m as Record<string, unknown>
+      const { to, text, m: mailKey } = m as Record<string, unknown>
       const parsedText = parseMailText(text)
       if (
         typeof to !== "string" ||
@@ -61,7 +61,7 @@ export async function POST(request: Request, ctx: Ctx) {
         parsedText === null
       )
         return badRequest()
-      mail = { to, text: parsedText }
+      mail = { to, text: parsedText, mailKey }
     }
 
     const result = await postReply(user, id, {
@@ -70,7 +70,7 @@ export async function POST(request: Request, ctx: Ctx) {
       mailLimit: () => limitReplyMail(user.id, id),
     })
     if (!result.ok) {
-      if (result.status === 429) return tooMany(limitReplyMail(user.id, id))
+      if (result.status === 429) return tooMany(result.limit)
       return json({ error: result.error }, result.status)
     }
     await recordAskerEvent(request.headers, "reply_sent")

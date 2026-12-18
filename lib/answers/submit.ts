@@ -16,7 +16,11 @@ import { getAbuseEmail, getSiteUrl } from "@/lib/site"
 const EMAIL = SAFE_EMAIL
 
 /** Sent when the answerer ticked "Allow replies": the hash of their lookup token and their own encrypted copy. */
-export type ReplyStart = { lookupHash: Uint8Array; ownCopy: Uint8Array }
+export type ReplyStart = {
+  lookupHash: Uint8Array
+  ownCopy: Uint8Array
+  mailTag: Uint8Array
+}
 
 export type Submission = {
   epoch: number
@@ -40,7 +44,15 @@ function parseReply(value: unknown): ReplyStart | null | false {
   }
   if (lookupHash.length !== 32) return false
   const ownCopy = parseThreadCiphertext(r.ownCopy)
-  return ownCopy ? { lookupHash, ownCopy } : false
+  if (!ownCopy) return false
+  if (typeof r.mailTag !== "string" || r.mailTag.length !== 43) return false
+  let mailTag: Uint8Array
+  try {
+    mailTag = fromB64(r.mailTag)
+  } catch {
+    return false
+  }
+  return mailTag.length === 32 ? { lookupHash, ownCopy, mailTag } : false
 }
 
 /** Reads the body of an answer post, or null when anything is malformed or over a cap. */
@@ -168,6 +180,7 @@ export async function submitAnswer(
                 create: {
                   lookupHash: new Uint8Array(sub.reply.lookupHash),
                   ownCopy: new Uint8Array(sub.reply.ownCopy),
+                  mailTag: new Uint8Array(sub.reply.mailTag),
                 },
               },
             }
