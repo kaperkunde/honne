@@ -42,6 +42,16 @@ export const RULES = {
   ogPerIp: { max: 30, windowMs: MINUTE },
   unknownSlugPerIp: { max: 30, windowMs: MINUTE },
   accountPerIp: { max: 10, windowMs: 15 * MINUTE },
+  /** /api/r/open and the other answerer thread calls; misses count too. */
+  threadOpenPerIp: { max: 30, windowMs: MINUTE },
+  followupPerIp: { max: 5, windowMs: 10 * MINUTE },
+  followupPerThread: { max: 20, windowMs: HOUR },
+  /** Follow-up notification emails, shared by every thread of one question and by one asker. */
+  followupMailPerQuestion: { max: 60, windowMs: HOUR },
+  followupMailPerUser: { max: 60, windowMs: HOUR },
+  replyPerUser: { max: 30, windowMs: 10 * MINUTE },
+  replyMailPerUser: { max: 20, windowMs: HOUR },
+  replyMailPerThread: { max: 5, windowMs: HOUR },
 } as const satisfies Record<string, Rule>
 
 /** The size caps the answer and question forms and routes share. */
@@ -52,6 +62,10 @@ export const CAPS = {
   question: 200,
   note: 1000,
   ciphertextBytes: 12 * 1024,
+  /** Messages in one reply thread, the answerer's own copy not counted. */
+  threadMessages: 100,
+  /** A thread message is the padded text plus version, nonce and tag (41 bytes). */
+  threadCipherBytes: 12 * 1024 + 41,
 } as const
 
 export type LimitResult = { allowed: boolean; retryAfterMs: number }
@@ -95,6 +109,48 @@ export function limitOg(headers: Headers): LimitResult {
 
 export function limitUnknownSlug(headers: Headers): LimitResult {
   return hit("slug-ip", ipHash(headers), RULES.unknownSlugPerIp)
+}
+
+/** /api/r/*: 30/min per client, hits and misses alike, so the lookup cannot be guessed at speed. */
+export function limitThreadOpen(headers: Headers): LimitResult {
+  return hit("thread-ip", ipHash(headers), RULES.threadOpenPerIp)
+}
+
+/** An answerer's follow-up: 5 per 10 min per (thread, client); 20 per hour per thread. Keyed by answer id, never the lookup token. */
+export function limitFollowup(answerId: string, headers: Headers): LimitResult {
+  const perThread = hit("followup-thread", answerId, RULES.followupPerThread)
+  if (!perThread.allowed) return perThread
+  return hit(
+    "followup-ip",
+    `${answerId}:${ipHash(headers)}`,
+    RULES.followupPerIp,
+  )
+}
+
+/** Notification emails for follow-ups: 60/hour per question and per asker. Past that they still store, with no email. */
+export function limitFollowupMail(
+  questionId: string,
+  userId: string,
+): LimitResult {
+  const perQuestion = hit(
+    "followupmail-question",
+    questionId,
+    RULES.followupMailPerQuestion,
+  )
+  if (!perQuestion.allowed) return perQuestion
+  return hit("followupmail-user", userId, RULES.followupMailPerUser)
+}
+
+/** The asker's replies: 30 per 10 min per account. */
+export function limitReply(userId: string): LimitResult {
+  return hit("reply-user", userId, RULES.replyPerUser)
+}
+
+/** Emailed replies, each of which sends mail to an address the server cannot check: 20/hour per account, 5/hour per thread. */
+export function limitReplyMail(userId: string, answerId: string): LimitResult {
+  const perUser = hit("replymail-user", userId, RULES.replyMailPerUser)
+  if (!perUser.allowed) return perUser
+  return hit("replymail-thread", answerId, RULES.replyMailPerThread)
 }
 
 /** 429 with Retry-After, for a refused LimitResult. */

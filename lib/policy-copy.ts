@@ -15,7 +15,7 @@ export const POLICY = {
     short:
       "The most effective way to stop abuse is to delete the question: once it is deleted, nobody can send anything further through that link.",
     softer:
-      "Softer options: pause the link, or make a new link (the old one stops working at once).",
+      "Softer options: pause the link (this also stops replies), make a new link (the old one stops working at once), or close replies on a single answer.",
     // The asker's own line at the top of the answer report body.
     reportLine:
       "Note for the person who asked (you can delete this line before sending): the most effective way to stop abuse is to delete the question. Once it is deleted, nobody can send anything further through that link. Pausing the link or making a new one are softer options.",
@@ -32,6 +32,13 @@ export const POLICY = {
     timeLabel: "Submitted (UTC)",
     outro:
       "Honne cannot read answers. If you want us to see it, paste it below.",
+  },
+  /** Lines of the report on a reply (answerer's side: "Report this reply"). */
+  replyReport: {
+    subject: (answerId: string) => `Honne report: reply on answer ${answerId}`,
+    idLabel: "Answer ID",
+    outro:
+      "Honne cannot read replies. If you want us to see it, paste it below.",
   },
   /** Lines of the question-page report (DSA Art. 16 notice). */
   pageReport: {
@@ -56,7 +63,7 @@ export const POLICY = {
     publicWarning:
       "Your question and its image are public. They are not encrypted, so anyone with your link can see them, and so can the Honne operator. That is what makes link previews work. Answers stay encrypted and only you can read them.",
     regenerate:
-      "Make a new link. The old one stops working at once and cannot be turned back on.",
+      "Make a new link. The old one stops working at once and cannot be turned back on. Reply threads on answers you already have stay open: close replies on an answer, or delete it.",
     requireName:
       "Ask for a name. People must type a name before they can send. It does not check that the name is real.",
     cannotModerate:
@@ -73,6 +80,36 @@ export const POLICY = {
   wordFilter: {
     explain:
       "Answers that contain these words are blurred until you click them. The list is encrypted to your own key, and the check runs in your browser after an answer is opened. It hides, it does not delete or block.",
+  },
+  /**
+   * Reply threads. Each sentence states a limit or a promise, so it lives here
+   * and not in a component. "{asker}" and "{email}" are filled in by the caller.
+   */
+  replies: {
+    notAnonymousLead: "Leaving an email address means you are not anonymous.",
+    notAnonymousRest:
+      "{asker} will see it and can write to you directly, and it passes through this server in readable form when emails are sent.",
+    emailedNotEncrypted:
+      "Replies will also be emailed to you. An emailed reply is not end-to-end encrypted.",
+    linkHint:
+      "After you send, you get a private reply link. To stay anonymous, use that link to check back now and then for replies. If you lose the link, the thread cannot be recovered. Once you open it, your browser's history keeps it too: on a shared or work device, use a private window.",
+    linkWarning:
+      "To stay anonymous, use this link to check back periodically for replies. If the link is lost, the thread can't be recovered. Anyone who has this link can read the thread and reply as you, so keep it somewhere private. Honne does not keep it, but your browser's history will once you open it: on a shared or work device, use a private window.",
+    linkEmailed: "Replies will also be emailed to you.",
+    askerEmailedCopy:
+      "Your reply is stored encrypted. It is also emailed to {email}: that copy is not end-to-end encrypted. It passes through our server and mail server in readable form while it is delivered, and stays in their mailbox.",
+    askerNoEmail:
+      "They gave no email address. Your reply waits here until they open their private reply link.",
+    leftNote:
+      "Your reply has been left. They gave no email address, so nobody is told: they will see it when they next open their private reply link.",
+    followupEmailed:
+      "{asker} has email notifications on, so your reply is also emailed to them. That copy is not end-to-end encrypted: it passes through our server and mail server in readable form while it is delivered.",
+    mailtoHint:
+      "Reply by email opens your own mail app: that message goes outside Honne.",
+    pageLinkOnly:
+      "This page works only with your private link. Honne does not keep the link and cannot restore it. Your browser's history keeps it once it is opened: on a shared or work device, use a private window.",
+    endThread:
+      "Nothing more can be posted here, and no more replies will be emailed to you. This cannot be undone.",
   },
   limits: {
     emailPath:

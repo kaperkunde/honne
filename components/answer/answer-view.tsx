@@ -8,6 +8,7 @@ import { useEffect, useState, useSyncExternalStore } from "react"
 import { LockCard } from "@/components/lock-card"
 import { LinkIcon, MailIcon } from "@/components/icons"
 import { Note } from "@/components/note"
+import { AskerThread } from "@/components/reply/asker-thread"
 import { openRow, initials, type OpenedAnswer } from "@/lib/client/answers"
 import { tokenFromHash } from "@/lib/client/magic"
 import { matchesFilter, useWordFilter } from "@/lib/client/word-filter"
@@ -355,11 +356,19 @@ export function AnswerView({
           </div>
           <p className="hint">{POLICY.abuseGuidance.short}</p>
           {opened?.email ? (
-            <p className="hint">
-              Replies go to {opened.name || "their"} own inbox, outside Honne.
-            </p>
+            <p className="hint">{POLICY.replies.mailtoHint}</p>
           ) : null}
         </article>
+
+        {opened?.ok ? (
+          <AskerThread
+            answerId={data.id}
+            replyKey={opened.replyKey}
+            email={opened.email}
+            answererName={opened.name}
+            words={filter.words}
+          />
+        ) : null}
 
         {data.position ? (
           <div

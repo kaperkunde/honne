@@ -75,8 +75,15 @@ describe("templatePath", () => {
     }
   })
 
-  it("marks only the answerers' page", () => {
+  it("records the reply page as /r, with the fragment cut off", () => {
+    expect(templatePath("/r")).toBe("/r")
+    expect(templatePath("/r#k=abc")).toBe("/r")
+    expect(templatePath("/r/x")).toBeNull()
+  })
+
+  it("marks only the answerers' pages", () => {
     expect(isAnswererPath("/q/[slug]")).toBe(true)
+    expect(isAnswererPath("/r")).toBe(true)
     expect(isAnswererPath("/a/[answerId]")).toBe(false)
   })
 })

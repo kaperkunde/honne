@@ -184,9 +184,43 @@ model Answer {
   readAt     DateTime?
   question   Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  thread     ReplyThread?
 
   @@index([questionId, createdAt])
   @@index([userId])
+}
+
+/// A reply thread on one answer, made only when the answerer ticked "Allow replies".
+/// No IP, no user agent, no address of any kind.
+model ReplyThread {
+  answerId      String         @id @db.VarChar(36)
+  /// SHA-256 of the lookup token derived from the reply link's secret. Neither is stored.
+  lookupHash    Bytes          @unique @db.VarBinary(32)
+  /// The answerer's own copy of their answer, encrypted with the thread key.
+  ownCopy       Bytes          @db.Blob
+  /// Binds emailed replies to the address the answerer typed: SHA-256 over a key only the two
+  /// parties hold and the address. Always filled (random when there is no address), so it says nothing.
+  mailTag       Bytes          @db.VarBinary(32)
+  closedAt      DateTime?      @db.DateTime(0)
+  /// The answerer ended the thread: the asker cannot reopen it.
+  endedBySender Boolean        @default(false)
+  answer        Answer         @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  messages      ReplyMessage[]
+}
+
+model ReplyMessage {
+  /// Random, so the id says nothing about when the message was written.
+  id         String      @id @default(uuid(4)) @db.VarChar(36)
+  answerId   String      @db.VarChar(36)
+  fromAsker  Boolean
+  /// 0x02 + nonce + XChaCha20-Poly1305 under the thread key. The server cannot open it.
+  ciphertext Bytes       @db.Blob
+  createdAt  DateTime    @default(now()) @db.DateTime(0)
+  /// Set when the asker opened a follow-up. Never set for the asker's own messages.
+  readAt     DateTime?
+  thread     ReplyThread @relation(fields: [answerId], references: [answerId], onDelete: Cascade)
+
+  @@index([answerId, createdAt])
 }
 
 model MagicLink {

@@ -13,10 +13,10 @@ importers:
         version: 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-auth@1.7.30(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(mysql2@3.24.4(@types/node@24.19.5))(next@16.5.2(@babel/core@7.29.20)(@playwright/test@1.66.0)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prisma@7.10.1(@types/node@24.19.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
       '@kaperkunde/legal':
         specifier: ^0.3.1
-        version: 0.3.1(@kaperkunde/legal-docs@1.0.82)(@types/react@19.3.4)(react@19.3.1)
+        version: 0.3.1(@kaperkunde/legal-docs@1.0.83)(@types/react@19.3.4)(react@19.3.1)
       '@kaperkunde/legal-docs':
-        specifier: ^1.0.82
-        version: 1.0.82
+        specifier: ^1.0.83
+        version: 1.0.83
       '@kaperkunde/mail':
         specifier: ^0.5.0
         version: 0.5.0(nodemailer@10.6.7)
@@ -620,8 +620,8 @@ packages:
       vitest:
         optional: true
 
-  '@kaperkunde/legal-docs@1.0.82':
-    resolution: {integrity: sha512-RgC5bj3zLSV7i9Xjfan0VsRlS16u7aEqpFN7UpLcOb5RFcC7cL665THYEtMFiZP2DYhO0/8Lwyd2qn7q29cjmw==}
+  '@kaperkunde/legal-docs@1.0.83':
+    resolution: {integrity: sha512-T2jqGTr7TFQx+oAi5EBKZqNFzDGW+cDv0EirdRJHUI5KGcY27ZudecWKdf95OOQBVXsskMhZdL/TsDx7ZF20TA==}
 
   '@kaperkunde/legal@0.3.1':
     resolution: {integrity: sha512-XbupQwK3rWnuKTPNM32zD3TQx+lbfW77yh8Q2HKlHdaCsVgMmRzlKxd8SrNmkTSfkdV3tSCpXdrSeNOWY1HnvA==}
@@ -4150,9 +4150,9 @@ snapshots:
       eslint-config-prettier: 10.2.0(eslint@9.39.5(jiti@2.7.0))
       vitest: 5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
-  '@kaperkunde/legal-docs@1.0.82': {}
+  '@kaperkunde/legal-docs@1.0.83': {}
 
-  '@kaperkunde/legal@0.3.1(@kaperkunde/legal-docs@1.0.82)(@types/react@19.3.4)(react@19.3.1)':
+  '@kaperkunde/legal@0.3.1(@kaperkunde/legal-docs@1.0.83)(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
       github-slugger: 2.0.0
       react: 19.3.1
@@ -4160,7 +4160,7 @@ snapshots:
       rehype-slug: 6.0.0
       remark-gfm: 4.0.1
     optionalDependencies:
-      '@kaperkunde/legal-docs': 1.0.82
+      '@kaperkunde/legal-docs': 1.0.83
     transitivePeerDependencies:
       - '@types/react'
       - supports-color

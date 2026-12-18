@@ -1,7 +1,16 @@
 import { startStatsSink } from "@kaperkunde/stats/testing"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { loadSodium, sealAnswer, toB64 } from "@/lib/crypto"
+import {
+  THREAD_DIR,
+  deriveThread,
+  dummyMailTag,
+  loadSodium,
+  newReplySecret,
+  sealAnswer,
+  sealThreadMessage,
+  toB64,
+} from "@/lib/crypto"
 
 type Row = Record<string, unknown>
 const db = vi.hoisted(() => ({
@@ -11,6 +20,7 @@ const db = vi.hoisted(() => ({
   writes: [] as unknown[],
 }))
 const mail = vi.hoisted(() => ({ send: vi.fn() }))
+const fail = vi.hoisted(() => ({ unique: false }))
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -21,6 +31,8 @@ vi.mock("@/lib/prisma", () => ({
     },
     answer: {
       create: vi.fn(async (args: { data: Row }) => {
+        if (fail.unique)
+          throw Object.assign(new Error("dup"), { code: "P2002" })
         db.writes.push(args)
         const row = {
           id: `ans${db.answers.length + 1}`,
@@ -327,6 +339,124 @@ describe("POST /api/q/[slug]/answers", () => {
         })
       ).status,
     ).toBe(201)
+  })
+
+  it("makes a reply thread with the answer and keeps the link secret out of the request", async () => {
+    const slug = fresh("AAAAAAAAB2")
+    const sodium = await loadSodium()
+    const t = deriveThread(sodium, newReplySecret(sodium))
+    const ownCopy = sealThreadMessage(sodium, t.key, THREAD_DIR.ownCopy, "mine")
+    const { sealed, text } = await ciphertext()
+    const body = {
+      epoch: 1,
+      ciphertext: sealed,
+      mail: { text },
+      reply: {
+        lookupHash: toB64(t.lookupHash),
+        ownCopy: toB64(ownCopy),
+        mailTag: toB64(dummyMailTag(sodium)),
+      },
+    }
+    const res = await post(slug, body)
+    expect(res.status).toBe(201)
+    const data = (db.writes[0] as { data: Row }).data
+    const create = (data.thread as { create: Row }).create
+    expect(Buffer.from(create.lookupHash as Uint8Array)).toEqual(
+      Buffer.from(t.lookupHash),
+    )
+    expect(Buffer.from(create.ownCopy as Uint8Array)).toEqual(
+      Buffer.from(ownCopy),
+    )
+    // The thread key and the lookup token are in no part of the request.
+    const wire = JSON.stringify(body)
+    expect(wire).not.toContain(toB64(t.key))
+    expect(wire).not.toContain(toB64(t.lookup))
+    // The mail copy still has exactly the old keys.
+    expect(Object.keys(mail.send.mock.calls[0][0].mail)).toEqual(["text"])
+    expect(JSON.stringify(mail.send.mock.calls[0][0])).not.toContain(
+      toB64(t.key),
+    )
+  })
+
+  it("makes no thread without a reply field", async () => {
+    const slug = fresh("AAAAAAAAB3")
+    db.question!.user = user({ notifyByEmail: false })
+    const { sealed } = await ciphertext()
+    expect((await post(slug, { epoch: 1, ciphertext: sealed })).status).toBe(
+      201,
+    )
+    expect((db.writes[0] as { data: Row }).data.thread).toBeUndefined()
+  })
+
+  it("refuses a malformed reply, and a repeated lookup hash", async () => {
+    const slug = fresh("AAAAAAAAB4")
+    db.question!.user = user({ notifyByEmail: false })
+    const sodium = await loadSodium()
+    const t = deriveThread(sodium, newReplySecret(sodium))
+    const good = sealThreadMessage(sodium, t.key, THREAD_DIR.ownCopy, "mine")
+    const { sealed } = await ciphertext()
+    const lookupHash = toB64(t.lookupHash)
+    const mailTag = toB64(dummyMailTag(sodium))
+    const bad = [
+      { lookupHash, ownCopy: "AAAA", mailTag },
+      { lookupHash: "short", ownCopy: toB64(good), mailTag },
+      { lookupHash: toB64(new Uint8Array(33)), ownCopy: toB64(good), mailTag },
+      {
+        lookupHash,
+        ownCopy: toB64(Uint8Array.of(1, ...good.slice(1))),
+        mailTag,
+      },
+      { lookupHash, ownCopy: toB64(good.slice(0, 200)), mailTag },
+      { lookupHash, ownCopy: toB64(good) },
+      { lookupHash, ownCopy: toB64(good), mailTag: "short" },
+      { lookupHash, ownCopy: toB64(good), mailTag: toB64(new Uint8Array(33)) },
+      "x",
+      [],
+    ]
+    for (const [i, reply] of bad.entries())
+      expect(
+        (
+          await post(
+            slug,
+            { epoch: 1, ciphertext: sealed, reply },
+            `192.0.2.${i + 20}`,
+          )
+        ).status,
+      ).toBe(400)
+    expect(db.answers).toHaveLength(0)
+    fail.unique = true
+    const dup = await post(
+      slug,
+      {
+        epoch: 1,
+        ciphertext: sealed,
+        reply: { lookupHash, ownCopy: toB64(good), mailTag },
+      },
+      "192.0.2.99",
+    )
+    fail.unique = false
+    expect(dup.status).toBe(400)
+  })
+
+  it("removes the thread with the answer when SMTP refuses", async () => {
+    const slug = fresh("AAAAAAAAB5")
+    mail.send.mockRejectedValue(new Error("550 refused"))
+    const sodium = await loadSodium()
+    const t = deriveThread(sodium, newReplySecret(sodium))
+    const own = sealThreadMessage(sodium, t.key, THREAD_DIR.ownCopy, "mine")
+    const { sealed, text } = await ciphertext()
+    const res = await post(slug, {
+      epoch: 1,
+      ciphertext: sealed,
+      mail: { text },
+      reply: {
+        lookupHash: toB64(t.lookupHash),
+        ownCopy: toB64(own),
+        mailTag: toB64(dummyMailTag(sodium)),
+      },
+    })
+    expect(res.status).toBe(502)
+    expect(db.answers).toHaveLength(0)
   })
 
   it("rejects a cross-site post", async () => {

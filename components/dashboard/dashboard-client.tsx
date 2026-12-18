@@ -117,6 +117,12 @@ export function DashboardClient({
                 {q.unread > 0 ? (
                   <span className="badge badge-new">{q.unread} new</span>
                 ) : null}
+                {q.unreadReplies > 0 ? (
+                  <span className="badge badge-new">
+                    {q.unreadReplies} new{" "}
+                    {q.unreadReplies === 1 ? "reply" : "replies"}
+                  </span>
+                ) : null}
                 {q.status === "PAUSED" ? (
                   <span className="badge">Paused</span>
                 ) : null}

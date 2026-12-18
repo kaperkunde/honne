@@ -22,6 +22,13 @@ read them.
    is saved with an answer.
 5. Forget your password and old answers cannot be recovered. A magic link in
    an email is a 7-day shortcut that still needs your password to decrypt.
+6. Replies are optional and made by the answerer. The private reply link is a
+   bearer link, shown once: anyone holding it can read the thread and write as
+   the answerer, and nobody can restore it. Replies are encrypted in the
+   browser too, but a reply emailed to an address the answerer left passes
+   through the app and the mail server readable (and an address means the
+   answerer is no longer anonymous to you). A thread also shows that its
+   messages come from one unnamed writer, and when they came back.
 
 ## Self-hosting with Docker
 

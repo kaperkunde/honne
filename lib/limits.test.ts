@@ -7,6 +7,11 @@ import {
   labelHash,
   limitAnswer,
   limitAuth,
+  limitFollowup,
+  limitFollowupMail,
+  limitReply,
+  limitReplyMail,
+  limitThreadOpen,
 } from "./limits"
 
 const h = (ip: string) => new Headers({ "x-forwarded-for": ip })
@@ -54,5 +59,70 @@ describe("rate limits", () => {
       question: 200,
       note: 1000,
     })
+  })
+
+  it("limits thread lookups to 30 per minute per client", () => {
+    const out = Array.from({ length: 31 }, () =>
+      limitThreadOpen(h("198.51.100.77")),
+    )
+    expect(out.slice(0, 30).every((r) => r.allowed)).toBe(true)
+    expect(out[30].allowed).toBe(false)
+    expect(limitThreadOpen(h("198.51.100.78")).allowed).toBe(true)
+  })
+
+  it("limits follow-ups per client and per thread", () => {
+    const id = `a-${Math.random()}`
+    const own = Array.from({ length: 6 }, () =>
+      limitFollowup(id, h("198.51.100.9")),
+    )
+    expect(own.slice(0, 5).every((r) => r.allowed)).toBe(true)
+    expect(own[5].allowed).toBe(false)
+    const busy = `a-${Math.random()}`
+    const many = Array.from({ length: 21 }, (_, i) =>
+      limitFollowup(busy, h(`203.0.113.${i + 1}`)),
+    )
+    expect(many.slice(0, 20).every((r) => r.allowed)).toBe(true)
+    expect(many[20].allowed).toBe(false)
+  })
+
+  it("limits replies per account and emailed replies per thread", () => {
+    const user = `u-${Math.random()}`
+    const out = Array.from({ length: 31 }, () => limitReply(user))
+    expect(out.slice(0, 30).every((r) => r.allowed)).toBe(true)
+    expect(out[30].allowed).toBe(false)
+    const u2 = `u-${Math.random()}`
+    const thread = `a-${Math.random()}`
+    const mails = Array.from({ length: 6 }, () => limitReplyMail(u2, thread))
+    expect(mails.slice(0, 5).every((r) => r.allowed)).toBe(true)
+    expect(mails[5].allowed).toBe(false)
+    expect(limitReplyMail(u2, `a-${Math.random()}`).allowed).toBe(true)
+  })
+
+  it("caps follow-up notification emails per question and per asker", () => {
+    const q = `q-${Math.random()}`
+    const u = `u-${Math.random()}`
+    const out = Array.from({ length: 61 }, () => limitFollowupMail(q, u))
+    expect(out.slice(0, 60).every((r) => r.allowed)).toBe(true)
+    expect(out[60].allowed).toBe(false)
+    // Another question of the same asker shares the per-asker budget only.
+    expect(
+      limitFollowupMail(`q-${Math.random()}`, `u-${Math.random()}`).allowed,
+    ).toBe(true)
+  })
+
+  it("has the thread constants", () => {
+    expect(RULES.threadOpenPerIp).toEqual({ max: 30, windowMs: 60_000 })
+    expect(RULES.followupPerIp).toEqual({ max: 5, windowMs: 600_000 })
+    expect(RULES.followupPerThread).toEqual({ max: 20, windowMs: 3_600_000 })
+    expect(RULES.replyPerUser).toEqual({ max: 30, windowMs: 600_000 })
+    expect(RULES.replyMailPerUser).toEqual({ max: 20, windowMs: 3_600_000 })
+    expect(RULES.replyMailPerThread).toEqual({ max: 5, windowMs: 3_600_000 })
+    expect(RULES.followupMailPerQuestion).toEqual({
+      max: 60,
+      windowMs: 3_600_000,
+    })
+    expect(RULES.followupMailPerUser).toEqual({ max: 60, windowMs: 3_600_000 })
+    expect(CAPS.threadMessages).toBe(100)
+    expect(CAPS.threadCipherBytes).toBe(CAPS.ciphertextBytes + 41)
   })
 })

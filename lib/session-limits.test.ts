@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const s = vi.hoisted(() => ({
   limited: true,
   signedIn: true,
+  ended: false,
   calls: [] as string[],
 }))
 
@@ -55,6 +56,31 @@ vi.mock("@/lib/prisma", () => {
         update: rec("question.update"),
         findMany: list("question.findMany"),
       },
+      replyThread: {
+        findMany: list("replyThread.findMany"),
+        findFirst: vi.fn(
+          async () => (
+            s.calls.push("replyThread.find"),
+            {
+              answerId: "a1",
+              closedAt: null,
+              endedBySender: s.ended,
+              answer: { keyEpoch: 2, question: { text: "Q", slug: "s" } },
+            }
+          ),
+        ),
+        update: rec("replyThread.update"),
+      },
+      replyMessage: {
+        updateMany: rec("replyMessage.updateMany"),
+        count: vi.fn(async () => 0),
+        create: vi.fn(
+          async () => (
+            s.calls.push("replyMessage.create"),
+            { id: "m1", createdAt: new Date("2026-12-18T10:00:00Z") }
+          ),
+        ),
+      },
       answer: {
         deleteMany: rec("answer.deleteMany"),
         findMany: list("answer.findMany"),
@@ -70,6 +96,9 @@ import { PATCH as settingsPatch } from "@/app/api/account/settings/route"
 import { DELETE as answerDelete } from "@/app/api/answers/[id]/route"
 import { DELETE as legacyDelete } from "@/app/api/questions/[id]/answers/route"
 import { POST as regenerate } from "@/app/api/questions/[id]/regenerate/route"
+import { POST as repliesPost } from "@/app/api/answers/[id]/replies/route"
+import { POST as repliesRead } from "@/app/api/answers/[id]/replies/read/route"
+import { POST as repliesState } from "@/app/api/answers/[id]/replies/state/route"
 import { POST as status } from "@/app/api/questions/[id]/status/route"
 
 const same = {
@@ -87,6 +116,7 @@ const ctx = { params: Promise.resolve({ id: "q1" }) }
 beforeEach(() => {
   s.limited = true
   s.signedIn = true
+  s.ended = false
   s.calls = []
 })
 
@@ -129,6 +159,50 @@ describe("a limited (magic-link) session", () => {
     ).toBe(200)
     expect(s.calls).toContain("question.update")
     expect(s.calls).toContain("answer.deleteMany")
+  })
+})
+
+describe("a limited session and reply threads", () => {
+  const answer = { params: Promise.resolve({ id: "a1" }) }
+  const sealed = () => {
+    const wire = new Uint8Array(41 + 512)
+    wire[0] = 0x02
+    return Buffer.from(wire).toString("base64url")
+  }
+
+  it("cannot post a reply or reopen, but can close and mark follow-ups read", async () => {
+    expect(
+      (await repliesPost(req("POST", { ciphertext: sealed() }), answer)).status,
+    ).toBe(403)
+    expect(
+      (await repliesState(req("POST", { closed: false }), answer)).status,
+    ).toBe(403)
+    expect(s.calls).toEqual([])
+    expect(
+      (await repliesState(req("POST", { closed: true }), answer)).status,
+    ).toBe(200)
+    expect((await repliesRead(req("POST"), answer)).status).toBe(200)
+    expect(s.calls).toContain("replyThread.update")
+    expect(s.calls).toContain("replyMessage.updateMany")
+    expect(s.calls).not.toContain("replyMessage.create")
+  })
+
+  it("a full session can post a reply and reopen, but not reopen an ended thread", async () => {
+    s.limited = false
+    expect(
+      (await repliesPost(req("POST", { ciphertext: sealed() }), answer)).status,
+    ).toBe(201)
+    expect(s.calls).toContain("replyMessage.create")
+    expect(
+      (await repliesState(req("POST", { closed: false }), answer)).status,
+    ).toBe(200)
+    s.ended = true
+    expect(
+      (await repliesState(req("POST", { closed: false }), answer)).status,
+    ).toBe(409)
+    expect(
+      (await repliesState(req("POST", { closed: true }), answer)).status,
+    ).toBe(200)
   })
 })
 

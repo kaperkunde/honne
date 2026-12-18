@@ -12,6 +12,10 @@ export type OpenedAnswer = {
   text: string
   name?: string
   email?: string
+  /** The thread key (base64url) when the answerer allowed replies. Opens only this answer's thread. */
+  replyKey?: string
+  /** From the server: does the answer have a thread, and how many follow-ups are unopened. */
+  replies?: { allowed: boolean; unread: number }
 }
 
 export type AnswerRow = {
@@ -19,6 +23,7 @@ export type AnswerRow = {
   createdAt: string
   readAt: string | null
   ciphertext: string
+  replies?: { allowed: boolean; unread: number }
 }
 
 /** Opens one row; a failure becomes an unreadable entry instead of throwing. */
@@ -37,6 +42,8 @@ export async function openRow(
       text: p.text,
       name: p.name,
       email: p.email,
+      replyKey: p.reply?.k,
+      replies: row.replies,
     }
   } catch {
     return {
@@ -45,6 +52,7 @@ export async function openRow(
       readAt: row.readAt,
       ok: false,
       text: "",
+      replies: row.replies,
     }
   }
 }

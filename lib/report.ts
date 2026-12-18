@@ -39,6 +39,43 @@ export function answerReportUrl(i: AnswerReportInput): string {
   )
 }
 
+export type ReplyReportInput = {
+  to: string
+  siteUrl: string
+  answerId: string
+}
+
+/**
+ * The report an answerer can send about a reply. Honne cannot read replies, so
+ * the body names the answer and says to paste the text. It carries no question
+ * link: a thread must not hand out the current one; the page-report
+ * lines follow so the notice carries what a notice needs.
+ */
+export function replyReportBody(i: Omit<ReplyReportInput, "to">): string {
+  const p = POLICY.replyReport
+  const r = POLICY.pageReport
+  return [
+    `${p.idLabel}: ${i.answerId}`,
+    "",
+    p.outro,
+    "",
+    r.reason,
+    "",
+    r.name,
+    r.email,
+    r.confirm,
+    "",
+  ].join("\n")
+}
+
+export function replyReportUrl(i: ReplyReportInput): string {
+  return mailto(
+    i.to,
+    POLICY.replyReport.subject(i.answerId),
+    replyReportBody(i),
+  )
+}
+
 export type PageReportInput = {
   to: string
   siteUrl: string

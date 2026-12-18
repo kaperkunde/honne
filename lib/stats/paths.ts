@@ -13,6 +13,7 @@ const STATIC_PAGES = new Set([
   "/privacy",
   "/privacy/kaperkunde",
   "/questions/new",
+  "/r",
   "/reset",
   "/sign-in",
   "/sign-up",
@@ -44,5 +45,5 @@ export function templatePath(input: string | null | undefined): string | null {
 
 /** Pages that answerers see: recorded without a visitor number. */
 export function isAnswererPath(template: string): boolean {
-  return template === "/q/[slug]"
+  return template === "/q/[slug]" || template === "/r"
 }

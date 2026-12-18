@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic"
 export async function GET(request: Request) {
   try {
     const { user } = await requireFullSession(request.headers)
-    const [account, questions, answers] = await Promise.all([
+    const [account, questions, answers, threads] = await Promise.all([
       prisma.user.findUnique({
         where: { id: user.id },
         select: {
@@ -43,6 +43,12 @@ export async function GET(request: Request) {
         where: { userId: user.id },
         orderBy: { createdAt: "asc" },
       }),
+      prisma.replyThread.findMany({
+        where: { answer: { userId: user.id } },
+        include: {
+          messages: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+        },
+      }),
     ])
     return json({
       account: account && {
@@ -63,6 +69,20 @@ export async function GET(request: Request) {
         createdAt: a.createdAt.toISOString(),
         readAt: a.readAt?.toISOString() ?? null,
         ciphertext: toB64(new Uint8Array(a.ciphertext)),
+      })),
+      // Threads stay sealed; the browser opens them with each answer's reply key.
+      replies: threads.map((t) => ({
+        answerId: t.answerId,
+        closedAt: t.closedAt?.toISOString() ?? null,
+        endedBySender: t.endedBySender,
+        ownCopy: toB64(new Uint8Array(t.ownCopy)),
+        messages: t.messages.map((m) => ({
+          id: m.id,
+          fromAsker: m.fromAsker,
+          createdAt: m.createdAt.toISOString(),
+          readAt: m.readAt?.toISOString() ?? null,
+          ciphertext: toB64(new Uint8Array(m.ciphertext)),
+        })),
       })),
     })
   } catch (error) {

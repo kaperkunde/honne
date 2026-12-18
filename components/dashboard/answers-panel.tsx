@@ -246,6 +246,9 @@ export function AnswersPanel({
                       {a.readAt ? null : (
                         <span className="badge badge-new">New</span>
                       )}
+                      {a.replies && a.replies.unread > 0 ? (
+                        <span className="badge badge-new">New reply</span>
+                      ) : null}
                       <span
                         className="muted"
                         style={{ fontSize: 13, marginLeft: "auto" }}

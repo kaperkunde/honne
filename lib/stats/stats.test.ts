@@ -5,8 +5,11 @@ import { handleBeacon, resetBeacon } from "./beacon"
 import {
   getAnonStats,
   getStats,
+  recordAnswererPageView,
   recordAskerEvent,
+  recordFollowupSent,
   recordQuestionPageView,
+  recordReplyLinkMade,
   recordSignupStep,
   resetStats,
 } from "./index"
@@ -68,6 +71,39 @@ describe("answerers' page view", () => {
     expect(JSON.stringify(event)).not.toContain("203.0.113.9")
   })
 
+  it("records the reply page as /r, with no visitor or attributes", async () => {
+    await recordAnswererPageView(requestHeaders(), "/r")
+    await getAnonStats().flush()
+    const [event, ...rest] = await sink.waitForEvents(1)
+    expect(rest).toEqual([])
+    expect(event).toMatchObject({ kind: "pageview", path: "/r" })
+    expect(event.visitor).toBeFalsy()
+    expect(event.country).toBeUndefined()
+    expect(event.referrerHost).toBeUndefined()
+    expect(event.attrs).toBeUndefined()
+    expect(JSON.stringify(event)).not.toContain("203.0.113.9")
+    // No device, browser or system for /r: a record cannot be matched to a message by it.
+    expect(JSON.stringify(event)).not.toMatch(/Chrome|Linux/i)
+  })
+
+  it("counts reply links and follow-ups as bare events on the anonymous instance", async () => {
+    await recordReplyLinkMade(requestHeaders())
+    await recordFollowupSent(requestHeaders())
+    expect(getStats().queued()).toBe(0)
+    await getAnonStats().flush()
+    const events = await sink.waitForEvents(2)
+    expect(events.map((e) => [e.name, e.path]).sort()).toEqual([
+      ["followup_sent", "/r"],
+      ["reply_link_made", "/q/[slug]"],
+    ])
+    for (const e of events) {
+      expect(e.attrs).toBeUndefined()
+      expect(e.visitor).toBeFalsy()
+      expect(e.country).toBeUndefined()
+      expect(JSON.stringify(e)).not.toMatch(/Chrome|Linux/i)
+    }
+  })
+
   it("records nothing when Do Not Track is on, and nothing for robots", async () => {
     const dnt = requestHeaders()
     dnt.set("dnt", "1")
@@ -97,6 +133,21 @@ describe("the beacon", () => {
     expect(event.referrerHost).toBeUndefined()
     expect(event.journey).toBeUndefined()
     expect(JSON.stringify(event)).not.toContain(SLUG)
+  })
+
+  it("treats /r like the question page: the fragment is cut and no visitor is kept", async () => {
+    await beacon({
+      t: "event",
+      path: "/r#k=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ",
+      name: "report_clicked",
+      referrer: "https://chat.example/",
+    })
+    await getAnonStats().flush()
+    const [event] = await sink.waitForEvents(1)
+    expect(event.path).toBe("/r")
+    expect(event.visitor).toBeFalsy()
+    expect(event.referrerHost).toBeUndefined()
+    expect(JSON.stringify(event)).not.toContain("abcdefghijkl")
   })
 
   it("templates asker pages, keeps a daily visitor hash, drops attributes and codes", async () => {
@@ -135,12 +186,14 @@ describe("the beacon", () => {
 describe("asker events", () => {
   it("count with no attributes", async () => {
     await recordAskerEvent(requestHeaders(), "question_created")
+    await recordAskerEvent(requestHeaders(), "reply_sent")
     await recordSignupStep(requestHeaders(), "first_question")
     await getStats().flush()
-    const events = await sink.waitForEvents(2)
+    const events = await sink.waitForEvents(3)
     expect(events.map((e) => e.name).sort()).toEqual([
       "first_question",
       "question_created",
+      "reply_sent",
     ])
     for (const e of events) expect(e.attrs).toBeUndefined()
   })

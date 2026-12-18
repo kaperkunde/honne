@@ -3,6 +3,7 @@ import "server-only"
 import { isUniqueViolation } from "@kaperkunde/next-kit/prisma"
 
 import { prisma } from "@/lib/prisma"
+import { unreadRepliesByQuestion } from "@/lib/replies/service"
 import { newSlug } from "./slug"
 import type { Tone } from "./validate"
 
@@ -19,14 +20,18 @@ export type QuestionSummary = {
   createdAt: string
   answers: number
   unread: number
+  /** Follow-ups from answerers that the asker has not opened yet. */
+  unreadReplies: number
   lastAnswerAt: string | null
 }
 
 /** The owner's questions with counts, newest first. */
 export async function listQuestions(
   userId: string,
+  /** The account's current key epoch: replies on older answers cannot be read, so they are not counted. */
+  keyEpoch?: number,
 ): Promise<QuestionSummary[]> {
-  const [questions, totals, unread, last] = await Promise.all([
+  const [questions, totals, unread, last, unreadReplies] = await Promise.all([
     prisma.question.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -46,6 +51,7 @@ export async function listQuestions(
       where: { userId },
       _max: { createdAt: true },
     }),
+    unreadRepliesByQuestion(userId, keyEpoch),
   ])
   const count = (rows: { questionId: string; _count: { _all: number } }[]) =>
     new Map(rows.map((r) => [r.questionId, r._count._all]))
@@ -65,6 +71,7 @@ export async function listQuestions(
     createdAt: q.createdAt.toISOString(),
     answers: t.get(q.id) ?? 0,
     unread: u.get(q.id) ?? 0,
+    unreadReplies: unreadReplies.get(q.id) ?? 0,
     lastAnswerAt: l.get(q.id)?.toISOString() ?? null,
   }))
   return out
