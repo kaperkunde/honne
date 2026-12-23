@@ -9,6 +9,7 @@ const PAGES = [
   "/privacy",
   "/terms",
   "/r",
+  "/taking-feedback",
 ]
 
 test.describe("pages", () => {

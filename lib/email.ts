@@ -1,6 +1,7 @@
 import { createMailer, type EmailTheme } from "@kaperkunde/mail"
 import { OPERATOR } from "@kaperkunde/next-kit"
 
+import { FEEDBACK_HELP } from "@/lib/feedback-help"
 import { longStamp } from "@/lib/format"
 import { POLICY } from "@/lib/policy-copy"
 import { getAbuseEmail, getSiteUrl } from "@/lib/site"
@@ -124,6 +125,10 @@ export async function sendAnswerEmail(input: {
     ],
     quote: answerLines,
     cta: { text: "Open this answer", url: input.magicUrl },
+    secondaryLink: {
+      text: `${FEEDBACK_HELP.prompt} ${FEEDBACK_HELP.linkText}`,
+      url: `${site}${FEEDBACK_HELP.path}`,
+    },
     footnote: `The button signs you in on this device, so you can read the answer in Honne. It is a shortcut, not a key: it cannot unlock your data. It works for 7 days. ${POLICY.abuseGuidance.email}`,
     links: [
       { label: "Report this answer", url: input.reportUrl },
