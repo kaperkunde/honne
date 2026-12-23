@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 
 import { ReportLink } from "@/components/report-link"
+import { ReportProblem } from "@/components/report-problem"
 import { AnswerForm } from "@/components/answer/answer-form"
 import { Logo } from "@/components/logo"
 import { PageFrame } from "@/components/page-frame"
@@ -151,6 +152,7 @@ export default async function QuestionPage({ params }: Props) {
             <ReportLink href={report}>
               {POLICY.answerPage.reportLink}
             </ReportLink>
+            <ReportProblem />
             <ThemeSwitch />
           </div>
           <div>Run by Kaperkunde. Open source.</div>

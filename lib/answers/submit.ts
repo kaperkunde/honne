@@ -9,6 +9,7 @@ import { issueMagicLink } from "@/lib/magic"
 import { CAPS } from "@/lib/limits"
 import { SAFE_EMAIL } from "@/lib/crypto/seal"
 import { prisma } from "@/lib/prisma"
+import { reportNotSaved } from "@/lib/problems/failures"
 import { parseThreadCiphertext } from "@/lib/replies/rules"
 import { answerReportUrl } from "@/lib/report"
 import { getAbuseEmail, getSiteUrl } from "@/lib/site"
@@ -192,6 +193,7 @@ export async function submitAnswer(
     // Two answers with the same reply link secret: refuse, never merge threads.
     if (sub.reply && isUniqueViolation(error))
       return { ok: false, status: 400, error: "bad_request" }
+    reportNotSaved(error)
     throw error
   }
 
@@ -214,8 +216,9 @@ export async function submitAnswer(
         }),
         mail: sub.mail,
       })
-    } catch {
-      // The error is dropped on purpose: it could carry the message text.
+    } catch (error) {
+      // Only its code is looked at: the error could carry the message text.
+      reportNotSaved(error)
       // The thread goes with the answer (cascade).
       await prisma.answer.delete({ where: { id: row.id } }).catch(() => {})
       return { ok: false, status: 502, error: "mail_failed" }

@@ -4,6 +4,7 @@ import { OPERATOR } from "@kaperkunde/next-kit"
 import { FEEDBACK_HELP } from "@/lib/feedback-help"
 import { longStamp } from "@/lib/format"
 import { POLICY } from "@/lib/policy-copy"
+import { mailUnreachable, reportFailure } from "@/lib/problems/failures"
 import { getAbuseEmail, getSiteUrl } from "@/lib/site"
 
 /** Honne's mail theme: the light tokens, with `color-scheme: light dark`. */
@@ -40,11 +41,25 @@ export function honneEmailTheme(siteUrl: string): EmailTheme {
   }
 }
 
-export const mailer = createMailer({
+const smtp = createMailer({
   prefix: "HONNE_SMTP",
   defaultFrom: "Honne <honne@kaperkun.de>",
   theme: () => honneEmailTheme(getSiteUrl()),
 })
+
+/** Every email goes out here, so this is where a mail server that is away shows. */
+export const mailer: typeof smtp = {
+  ...smtp,
+  async send(message) {
+    try {
+      await smtp.send(message)
+    } catch (error) {
+      const code = mailUnreachable(error)
+      if (code) void reportFailure("mail-unreachable", code)
+      throw error
+    }
+  },
+}
 
 export async function sendVerificationEmail(to: string, url: string) {
   await mailer.send({

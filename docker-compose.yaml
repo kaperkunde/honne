@@ -45,6 +45,11 @@ services:
       HONNE_LEGAL_DOCS_DIR: "${HONNE_LEGAL_DOCS_DIR:-}"
       HONNE_ABUSE_EMAIL: "${HONNE_ABUSE_EMAIL:-abuse@kaperkun.de}"
 
+      # "Report a problem" and the server's own failure reports, sent server to
+      # server to a Kaido. Either one empty: no link, no form, no reports.
+      KAIDO_URL: "${KAIDO_URL:-}"
+      KAIDO_API_KEY: "${KAIDO_API_KEY:-}"
+
       # Usage statistics, sent server to server to the Token Center. All three
       # empty: nothing is recorded.
       TOKENS_URL: "${TOKENS_URL:-}"

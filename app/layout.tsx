@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next"
 import localFont from "next/font/local"
 import { headers } from "next/headers"
 
+import { ReportProblemProvider } from "@/components/report-problem"
 import { Beacon } from "@/components/stats-beacon"
+import { getKaido } from "@/lib/problems/kaido"
 
 import "./globals.css"
 
@@ -65,7 +67,9 @@ export default async function RootLayout({
         />
       </head>
       <body>
-        {children}
+        <ReportProblemProvider enabled={getKaido().enabled}>
+          {children}
+        </ReportProblemProvider>
         <Beacon />
       </body>
     </html>

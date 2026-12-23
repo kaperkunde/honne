@@ -626,7 +626,8 @@ a.link {
   overflow: hidden;
   clip-path: inset(50%);
 }
-.theme-switch {
+.theme-switch,
+.text-button {
   background: none;
   border: 0;
   padding: 0;
@@ -657,4 +658,78 @@ a.link {
   filter: blur(6px);
   cursor: pointer;
   user-select: none;
+}
+
+/* "Report a problem": the dialog, and the package's unstyled form inside it. */
+.problem-dialog {
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 22px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.problem-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.hn-page .problem-dialog > * + * {
+  margin-top: 14px;
+}
+.problem-dialog h2 {
+  font-size: 22px;
+}
+.problem-dialog h2:focus {
+  outline: none;
+}
+.problem-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.problem-form label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.problem-form textarea,
+.problem-form input {
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--input);
+  background: var(--field);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 16px;
+}
+.problem-form textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+.problem-form button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  cursor: pointer;
+}
+.problem-form button[disabled] {
+  opacity: 0.75;
+  cursor: progress;
+}
+.problem-form [data-kaido="error"] {
+  color: var(--destructive);
+  font-weight: 600;
+}
+.problem-dialog:has([data-kaido]) .problem-loading {
+  display: none;
 }
