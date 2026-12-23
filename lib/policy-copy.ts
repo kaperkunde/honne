@@ -51,6 +51,26 @@ export const POLICY = {
     confirm:
       "I believe in good faith that this report is accurate and complete: (yes/no)",
   },
+  /**
+   * "Report a problem", for faults and ideas. What is typed there is readable
+   * to the operator, unlike an answer, so the form has to say so.
+   */
+  problemReport: {
+    link: "Report a problem",
+    title: "Report a problem or share an idea",
+    notEncrypted:
+      "What you type here is not encrypted the way answers are: we can read it.",
+    leaveOut:
+      "Please leave out private links and anything from a question, an answer or a reply.",
+    signedIn:
+      "If you are signed in, your report comes with your account's email address.",
+    text: "What went wrong, or what is your idea?",
+    email:
+      "Email address (optional). If you leave one, you are no longer anonymous to us.",
+    loading: "Opening the form…",
+    abuse: "Is it about abuse?",
+    abuseLink: "Report abuse here",
+  },
   answerPage: {
     anonymity:
       "This feedback is anonymous. Your identity will not be shown to {asker}, but what you type is shared as written. If the content itself makes it clear who you are, {asker} may still recognise you.",

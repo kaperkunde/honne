@@ -11,6 +11,9 @@ importers:
       '@better-auth/passkey':
         specifier: ~1.7.30
         version: 1.7.30(@better-auth/core@1.7.30(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.2)(@better-fetch/fetch@1.3.3)(better-auth@1.7.30(@prisma/client@7.10.1(prisma@7.10.1(@types/node@24.19.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(mysql2@3.24.4(@types/node@24.19.5))(next@16.5.2(@babel/core@7.29.20)(@playwright/test@1.66.0)(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prisma@7.10.1(@types/node@24.19.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
+      '@kaperkunde/kaido':
+        specifier: ^0.1.0
+        version: 0.1.0(react@19.3.1)(zod@4.6.7)
       '@kaperkunde/legal':
         specifier: ^0.3.1
         version: 0.3.1(@kaperkunde/legal-docs@1.0.83)(@types/react@19.3.4)(react@19.3.1)
@@ -620,6 +623,24 @@ packages:
       vitest:
         optional: true
 
+  '@kaperkunde/kaido@0.1.0':
+    resolution: {integrity: sha512-IcYuplAlUbVt31cDcBNh5NtPJiLeGMdBc8xmwJTVJgWQX2/TW9YwqE1LVmruQJ9HagA+L8asFQDA6AgJYIPe5Q==}
+    engines: {node: '>=26.15.1'}
+    peerDependencies:
+      '@kaperkunde/mcp': '>=0.4.0'
+      ai: ^7.1.15
+      react: ^19.3.1
+      zod: ^4.6.7
+    peerDependenciesMeta:
+      '@kaperkunde/mcp':
+        optional: true
+      ai:
+        optional: true
+      react:
+        optional: true
+      zod:
+        optional: true
+
   '@kaperkunde/legal-docs@1.0.83':
     resolution: {integrity: sha512-T2jqGTr7TFQx+oAi5EBKZqNFzDGW+cDv0EirdRJHUI5KGcY27ZudecWKdf95OOQBVXsskMhZdL/TsDx7ZF20TA==}
 
@@ -649,6 +670,10 @@ packages:
   '@kaperkunde/security@0.5.0':
     resolution: {integrity: sha512-+1yOFQJbej7XTsPNnYjab1haujd5ElcVdCHYEjRt+wxOocmgZinKczEGwdaBIr41EEcFZs1zJj/9lSypHjLR3A==}
     engines: {node: '>=22'}
+
+  '@kaperkunde/security@0.6.0':
+    resolution: {integrity: sha512-sxw9FzBzi6aslJuLDs8rMtjVdqEreSQJbUUVDyuSCgC8QpTdSbZHR/dEnjMbeIUvievs3xlpqGSf2zJJnjPgqA==}
+    engines: {node: '>=22.24.0'}
 
   '@kaperkunde/stats@0.1.2':
     resolution: {integrity: sha512-2ap9rKq9+apYgz7vNLP6S35Jq3XL/DDa68kmVAJsXFYxl6LqpigsM0bwmmPX3N+ZlsN7ZQLBG8tLaGmXb6u55Q==}
@@ -3530,6 +3555,10 @@ packages:
     resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
     engines: {node: '>=20.18.1'}
 
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
+    engines: {node: '>=22.19.0'}
+
   unified@11.0.5:
     resolution: {integrity: sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==}
 
@@ -4150,6 +4179,14 @@ snapshots:
       eslint-config-prettier: 10.2.0(eslint@9.39.5(jiti@2.7.0))
       vitest: 5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(jiti@2.7.0)(yaml@2.9.1))
 
+  '@kaperkunde/kaido@0.1.0(react@19.3.1)(zod@4.6.7)':
+    dependencies:
+      '@kaperkunde/next-kit': 0.2.0(react@19.3.1)
+      '@kaperkunde/security': 0.6.0
+    optionalDependencies:
+      react: 19.3.1
+      zod: 4.6.7
+
   '@kaperkunde/legal-docs@1.0.83': {}
 
   '@kaperkunde/legal@0.3.1(@kaperkunde/legal-docs@1.0.83)(@types/react@19.3.4)(react@19.3.1)':
@@ -4176,6 +4213,10 @@ snapshots:
   '@kaperkunde/security@0.5.0':
     dependencies:
       undici: 7.30.5
+
+  '@kaperkunde/security@0.6.0':
+    dependencies:
+      undici: 8.14.1
 
   '@kaperkunde/stats@0.1.2(react@19.3.1)':
     optionalDependencies:
@@ -7450,6 +7491,8 @@ snapshots:
   undici-types@7.24.6: {}
 
   undici@7.30.5: {}
+
+  undici@8.14.1: {}
 
   unified@11.0.5:
     dependencies:

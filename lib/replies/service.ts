@@ -5,6 +5,7 @@ import { sendFollowupEmail, sendReplyEmail } from "@/lib/email"
 import { CAPS, limitFollowupMail, type LimitResult } from "@/lib/limits"
 import { issueMagicLink } from "@/lib/magic"
 import { prisma } from "@/lib/prisma"
+import { reportNotSaved } from "@/lib/problems/failures"
 import { answerReportUrl, replyReportUrl } from "@/lib/report"
 import { getAbuseEmail, getSiteUrl } from "@/lib/site"
 
@@ -102,6 +103,23 @@ export async function openThreadView(thread: LoadedThread) {
   }
 }
 
+/** Stores one sealed message; one that could not be stored is reported (lib/problems). */
+async function createMessage(data: {
+  answerId: string
+  fromAsker: boolean
+  ciphertext: Uint8Array<ArrayBuffer>
+}): Promise<{ id: string; createdAt: Date }> {
+  try {
+    return await prisma.replyMessage.create({
+      data,
+      select: { id: true, createdAt: true },
+    })
+  } catch (error) {
+    reportNotSaved(error)
+    throw error
+  }
+}
+
 export type FollowupResult =
   | { ok: true; id: string; createdAt: string }
   | {
@@ -140,13 +158,10 @@ export async function postFollowup(
   if (count >= CAPS.threadMessages)
     return { ok: false, status: 409, error: "thread_full" }
 
-  const row = await prisma.replyMessage.create({
-    data: {
-      answerId: thread.answerId,
-      fromAsker: false,
-      ciphertext: new Uint8Array(input.ciphertext),
-    },
-    select: { id: true, createdAt: true },
+  const row = await createMessage({
+    answerId: thread.answerId,
+    fromAsker: false,
+    ciphertext: new Uint8Array(input.ciphertext),
   })
   // Follow-ups always store; only the notification email is capped, per
   // question and per asker, so a flood cannot become a mail flood.
@@ -169,7 +184,8 @@ export async function postFollowup(
         }),
         text: input.mailText,
       })
-    } catch {
+    } catch (error) {
+      reportNotSaved(error)
       await prisma.replyMessage
         .delete({ where: { id: row.id } })
         .catch(() => {})
@@ -307,13 +323,10 @@ export async function postReply(
   if (count >= CAPS.threadMessages)
     return { ok: false, status: 409, error: "thread_full" }
 
-  const row = await prisma.replyMessage.create({
-    data: {
-      answerId,
-      fromAsker: true,
-      ciphertext: new Uint8Array(input.ciphertext),
-    },
-    select: { id: true, createdAt: true },
+  const row = await createMessage({
+    answerId,
+    fromAsker: true,
+    ciphertext: new Uint8Array(input.ciphertext),
   })
   if (input.mail) {
     try {

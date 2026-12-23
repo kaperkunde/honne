@@ -77,6 +77,14 @@ Set in the resource's **Environment Variables** before the first deploy.
 | `TOKENS_URL`           | no       | The Token Center's address, for usage statistics. Unset: no statistics are recorded.                |
 | `TOKENS_APP_KEY`       | no       | Honne's app key at the Token Center. Needed together with `TOKENS_URL`.                             |
 | `STATS_HMAC_SECRET`    | no       | Secret for the daily visitor number (askers only). Unset: no visitor number at all.                 |
+| `KAIDO_URL`            | no       | The Kaido that takes problem reports, https. Unset: no "Report a problem" link, nothing is sent.    |
+| `KAIDO_API_KEY`        | no       | Honne's API key in that Kaido. Needed together with `KAIDO_URL`.                                    |
+
+In Kaido, let the app accept **anonymous reports**: those the server files
+itself always are, and so are those of visitors who leave no address. A server
+report (database or mail server away, an answer that could not be saved) is a
+fixed sentence and an error code, once per kind and day. Before setting the two
+variables, publish a privacy notice that describes the reports.
 
 The statistics are page views by route template, a sign-up funnel and a few
 counted events, never a link, id, name or text (see the privacy notice).

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import { Note } from "@/components/note"
 import { ReportLink } from "@/components/report-link"
+import { ReportProblem } from "@/components/report-problem"
 import { ThemeSwitch } from "@/components/theme-switch"
 import {
   openMessages,
@@ -470,6 +471,7 @@ export function ThreadView({
           {report ? (
             <ReportLink href={report}>Report a reply</ReportLink>
           ) : null}
+          <ReportProblem />
           <ThemeSwitch />
         </div>
         <div>Run by Kaperkunde. Open source.</div>

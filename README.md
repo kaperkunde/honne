@@ -47,6 +47,11 @@ origin and `TRUSTED_PROXIES` to your proxy. Health check: `GET /api/health`.
 Run one replica: rate limits are in memory.
 
 - `HONNE_ABUSE_EMAIL`: where "Report" links point. Set your own address.
+- `KAIDO_URL` and `KAIDO_API_KEY`: your own
+  [Kaido](https://github.com/kaperkunde/kaido), if you want a "Report a problem"
+  link and a report when the database or the mail server is away. The app in
+  Kaido has to accept anonymous reports. Without both there is no link and
+  nothing is sent.
 - `HONNE_LEGAL_DOCS_DIR`: a folder laid out like
   [kaperkunde/legal](https://github.com/kaperkunde/legal) holding your own
   privacy notice and terms. The bundled pages describe Kaperkunde's service,

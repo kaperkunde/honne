@@ -2,9 +2,33 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb"
 import { cachedClient, mariaDbOptions } from "@kaperkunde/next-kit/prisma"
 
 import { PrismaClient } from "@/lib/generated/prisma/client"
+import { databaseUnreachable, reportFailure } from "@/lib/problems/failures"
+
+/** Passes an error on, after reporting it when it means that the database is away. */
+function noticed(error: unknown): never {
+  const code = databaseUnreachable(error)
+  if (code) void reportFailure("database-unreachable", code)
+  throw error
+}
+
+/**
+ * Every query goes through here, also those whose errors a caller (Better
+ * Auth, the health check) turns into an answer of its own.
+ */
+class WatchedMariaDb extends PrismaMariaDb {
+  override async connect() {
+    const db = await super.connect().catch(noticed)
+    const { queryRaw, executeRaw, startTransaction } = db
+    db.queryRaw = (query) => queryRaw.call(db, query).catch(noticed)
+    db.executeRaw = (query) => executeRaw.call(db, query).catch(noticed)
+    db.startTransaction = (level) =>
+      startTransaction.call(db, level).catch(noticed)
+    return db
+  }
+}
 
 function create(): PrismaClient {
-  const adapter = new PrismaMariaDb(
+  const adapter = new WatchedMariaDb(
     mariaDbOptions({ urlVariable: "DATABASE_URL", connectionLimit: 10 }),
   )
   return new PrismaClient({ adapter })
