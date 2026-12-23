@@ -18,6 +18,7 @@ const STATIC_PAGES = new Set([
   "/sign-in",
   "/sign-up",
   "/subprocessors",
+  "/taking-feedback",
   "/terms",
 ])
 

@@ -114,6 +114,7 @@ test("the whole story", async ({ browser, page }) => {
   expect(notice.Text).toContain(ANSWER.slice(0, 30))
   expect(notice.Text).toContain("Anonymous")
   expect(notice.HTML).toContain("mailto:abuse@kaperkun.de")
+  expect(notice.Text).toContain("/taking-feedback")
   const link = firstLink(notice.Text)
   expect(link).toMatch(/\/a\/[^#]+#t=/)
   const fresh = await browser.newContext()
@@ -175,6 +176,9 @@ test("the whole story", async ({ browser, page }) => {
   await page.getByRole("link", { name: /stand-ups run long/ }).click()
   await page.waitForURL("**/a/*")
   const threadUrl = page.url()
+  await expect(
+    page.getByRole("link", { name: "How to take it in" }),
+  ).toHaveAttribute("href", "/taking-feedback")
   await expect(page.getByRole("heading", { name: "Replies" })).toBeVisible()
   await expect(page.getByText("They gave no email address.")).toBeVisible()
   await page.getByLabel("Your reply").fill(ASKER_REPLY)

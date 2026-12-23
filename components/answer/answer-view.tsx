@@ -12,6 +12,7 @@ import { AskerThread } from "@/components/reply/asker-thread"
 import { openRow, initials, type OpenedAnswer } from "@/lib/client/answers"
 import { tokenFromHash } from "@/lib/client/magic"
 import { matchesFilter, useWordFilter } from "@/lib/client/word-filter"
+import { FEEDBACK_HELP } from "@/lib/feedback-help"
 import { longStamp } from "@/lib/format"
 import { POLICY } from "@/lib/policy-copy"
 import { stripStars } from "@/lib/questions/og-text"
@@ -297,6 +298,15 @@ export function AnswerView({
                 : "This answer came before your password reset, so it is locked with your old key and cannot be read here. The email copy is the only readable one."}
             </Note>
           )}
+
+          {opened?.ok ? (
+            <p style={{ fontSize: 14 }}>
+              {FEEDBACK_HELP.prompt}{" "}
+              <Link className="link" href={FEEDBACK_HELP.path}>
+                {FEEDBACK_HELP.linkText}
+              </Link>
+            </p>
+          ) : null}
 
           {error ? (
             <div className="form-error" role="alert">
