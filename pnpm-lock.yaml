@@ -16,10 +16,10 @@ importers:
         version: 0.1.0(react@19.3.1)(zod@4.6.7)
       '@kaperkunde/legal':
         specifier: ^0.3.1
-        version: 0.3.1(@kaperkunde/legal-docs@1.0.83)(@types/react@19.3.4)(react@19.3.1)
+        version: 0.3.1(@kaperkunde/legal-docs@1.0.127)(@types/react@19.3.4)(react@19.3.1)
       '@kaperkunde/legal-docs':
-        specifier: ^1.0.83
-        version: 1.0.83
+        specifier: ^1.0.127
+        version: 1.0.127
       '@kaperkunde/mail':
         specifier: ^0.5.0
         version: 0.5.0(nodemailer@10.6.7)
@@ -641,8 +641,8 @@ packages:
       zod:
         optional: true
 
-  '@kaperkunde/legal-docs@1.0.83':
-    resolution: {integrity: sha512-T2jqGTr7TFQx+oAi5EBKZqNFzDGW+cDv0EirdRJHUI5KGcY27ZudecWKdf95OOQBVXsskMhZdL/TsDx7ZF20TA==}
+  '@kaperkunde/legal-docs@1.0.127':
+    resolution: {integrity: sha512-JGwxdZ4Z3NSNQ8p4Uqra4kYpj1HO23x6KOGsFLndlJ8j0cV6CR6WUGf526TJP/ER9Xbh6qpOO9scpDhDfVuXlw==}
 
   '@kaperkunde/legal@0.3.1':
     resolution: {integrity: sha512-XbupQwK3rWnuKTPNM32zD3TQx+lbfW77yh8Q2HKlHdaCsVgMmRzlKxd8SrNmkTSfkdV3tSCpXdrSeNOWY1HnvA==}
@@ -4187,9 +4187,9 @@ snapshots:
       react: 19.3.1
       zod: 4.6.7
 
-  '@kaperkunde/legal-docs@1.0.83': {}
+  '@kaperkunde/legal-docs@1.0.127': {}
 
-  '@kaperkunde/legal@0.3.1(@kaperkunde/legal-docs@1.0.83)(@types/react@19.3.4)(react@19.3.1)':
+  '@kaperkunde/legal@0.3.1(@kaperkunde/legal-docs@1.0.127)(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
       github-slugger: 2.0.0
       react: 19.3.1
@@ -4197,7 +4197,7 @@ snapshots:
       rehype-slug: 6.0.0
       remark-gfm: 4.0.1
     optionalDependencies:
-      '@kaperkunde/legal-docs': 1.0.83
+      '@kaperkunde/legal-docs': 1.0.127
     transitivePeerDependencies:
       - '@types/react'
       - supports-color
